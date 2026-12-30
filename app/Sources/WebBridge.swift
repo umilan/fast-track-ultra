@@ -50,8 +50,9 @@ extension MixerModel {
 
 /// Theme settings. The page owns them; the app remembers them and matches its window.
 struct Look: Codable, Equatable {
-    var theme: String           // auto, dark, light
+    var theme: String           // auto, dark, light, flat (dark)
     var contrast, color: Bool
+    var flatColor: Bool?        // colored meters in Flat dark
     var bg: String              // #rrggbb, the colour at the top of the page
 
     static var saved: Look? {

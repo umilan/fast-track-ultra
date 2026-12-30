@@ -16,7 +16,7 @@
   --knob:#3b3b3b; --knob-hover:#4a4a4a; --knob-active:#5c5c5c; --solid:#2b2d32; --solid-hover:#383b42; --solid-active:#4a4e57;
   --input:#40c7d9; --daw:#9e7aff; --fx:#ff78c4; --accent:#2f6fde; --mute:#ff4d52; --solo:#ffd60a; --warn:#ffd60a; --ok:#30d158;
   --on-tint:#000; --on-solo:#000; --on-accent:#fff; --off:.4; --quiet:.35;
-  --line:var(--page); --div:var(--page); --border:2px solid var(--line); --r-card:14px; --r-ctl:6px;
+  --grey-warn:var(--grey-lit); --head:transparent; --head-line:var(--line); --side:var(--card); --line:var(--page); --div:var(--page); --border:2px solid var(--line); --r-card:14px; --r-ctl:6px;
   --round:ui-rounded,"SF Pro Rounded",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 :root[data-mode=light]{
@@ -27,7 +27,14 @@
   --knob:#dfe2e8; --knob-hover:#d2d6de; --knob-active:#c3c8d2; --solid:#e9ebef; --solid-hover:#dcdfe5; --solid-active:#cfd3db;
   --input:#0a7f93; --daw:#6d45dd; --fx:#c42382; --accent:#2463d1; --mute:#d3262b; --solo:#ffcc00; --warn:#d99a00; --ok:#1c9a44; --on-tint:#fff;
 }
+/* Flat dark: edge to edge, black header, no cards. Its layout is at the end of the styles. */
+:root[data-flat]{
+  --top:#000000; --bg:#0e0e0e; --page:#0e0e0e; --head:#000; --head-line:#111; --card:#0e0e0e; --side:#141414; --div:#181818; --line:#262626; --menu:#1a1a1a; --tip:#242424;
+  --card-hover:#181818; --card-active:#1b1b1b;
+  --unlit:rgb(255 255 255/.04); --grey-lit:rgb(255 255 255/.16); --grey-warn:rgb(255 255 255/.24); --grey-peak:rgb(255 255 255/.36);
+}
 :root[data-contrast]{
+  --head:#000; --head-line:#9a9a9a; --side:#000; --grey-warn:#fff;
   --top:#000000; --bg:#000; --page:#000; --card:#000; --card-hover:#161616; --card-active:#202020; --menu:#000; --tip:#000;
   --ink-2:#e8e8e8; --ink-3:#bdbdbd; --unlit:rgb(255 255 255/.3); --track:rgb(255 255 255/.55); --grey-lit:rgb(255 255 255/.75); --grey-peak:#fff;
   --rest-hover:#fff; --rest-active:#fff; --ctl:#1c1c1c; --ctl-hover:#383838; --ctl-active:#505050; --well:#000;
@@ -35,6 +42,7 @@
   --input:#5fe3f5; --daw:#bba3ff; --fx:#ff96d2; --accent:#6aa5ff; --mute:#ff7377; --solo:#ffe14d; --warn:#ffe14d; --ok:#3ee06c; --on-accent:#000;
 }
 :root[data-contrast][data-mode=light]{
+  --head:#fff; --head-line:#5a5a5a; --side:#fff; --grey-warn:#000;
   --top:#ffffff; --bg:#fff; --page:#fff; --card:#fff; --card-hover:#f1f1f1; --card-active:#e6e6e6; --menu:#fff; --tip:#fff;
   --ink:#000; --ink-2:#1c1c1c; --ink-3:#4a4a4a; --unlit:rgb(0 0 0/.24); --track:rgb(0 0 0/.55); --grey-lit:rgb(0 0 0/.7); --grey-peak:#000;
   --rest-hover:#000; --rest-active:#000; --ctl:#ececec; --ctl-hover:#d6d6d6; --ctl-active:#c2c2c2; --well:#fff;
@@ -58,9 +66,9 @@ h1,h2,p{margin:0}
 </style>
 <script>
 /* Look: remembered by the app, or by the browser in the demo */
-const look={theme:'dark',contrast:matchMedia('(prefers-contrast:more)').matches,color:true}, darkMac=matchMedia('(prefers-color-scheme:dark)');
+const look={theme:'dark',contrast:matchMedia('(prefers-contrast:more)').matches,color:true,flatColor:false}, darkMac=matchMedia('(prefers-color-scheme:dark)');
 try{Object.assign(look,window.ftuLook||JSON.parse(localStorage.getItem('ultramix-look')||'{}'))}catch(e){}
-function applyLook(){const r=document.documentElement;r.dataset.mode=(look.theme==='auto'?darkMac.matches:look.theme!=='light')?'dark':'light';r.toggleAttribute('data-contrast',!!look.contrast)}
+function applyLook(){const r=document.documentElement;r.dataset.mode=(look.theme==='auto'?darkMac.matches:look.theme!=='light')?'dark':'light';r.toggleAttribute('data-flat',look.theme==='flat');r.toggleAttribute('data-contrast',!!look.contrast)}
 applyLook();
 </script>
 </head>
@@ -145,7 +153,7 @@ header.bar{align-items:flex-start;height:28px}
     <label class="pill">Rate <select id="rate"><option>44.1 kHz</option><option selected>48.0 kHz</option><option>88.2 kHz</option><option>96.0 kHz</option></select></label>
     <label class="pill" title="Lower means less delay. Raise it if you hear clicks.">USB buffer <select id="buffer"></select></label>
     <label class="sw" title="Keep the meters moving when no app is playing"><input type="checkbox" id="always" checked>Always-on meters</label>
-    <label class="pill">Theme <select id="theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label class="pill">Theme <select id="theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option><option value="flat">Flat dark</option></select></label>
     <label class="sw" title="Stronger colours, outlines and text. Works with both themes."><input type="checkbox" id="contrast">High contrast</label>
     <label class="sw" title="Off: the meters use only greys. Clipping still shows in red."><input type="checkbox" id="color" checked>Colored meters</label>
     <label class="sw" title="The Mac's volume keys control outputs 1/2"><input type="checkbox" id="macvol" checked>Mac volume on Out 1/2</label>
@@ -219,7 +227,7 @@ header.bar{align-items:flex-start;height:28px}
 .meter i{position:absolute;inset:0;background:linear-gradient(to top,var(--ok) var(--g,67%),var(--warn) var(--g,67%) var(--y,91%),var(--mute) var(--y,91%));clip-path:inset(calc(100% - var(--v,0)*100%) 0 0 0)}
 .meter u{position:absolute;left:0;right:0;height:calc(100%/var(--n,10));background:var(--ink);bottom:calc(var(--h,0)*100%)}
 /* Colored meters off: dimmed greys only */
-.mono .meter i{background:var(--grey-lit)}
+.mono .meter i{background:linear-gradient(to top,var(--grey-lit) var(--g,67%),var(--grey-warn) var(--g,67%))}
 .mono .meter u{background:var(--grey-peak)}
 /* a clipped channel keeps its top dot red until the meter is clicked */
 .meter.clip::after{content:"";position:absolute;inset:0 0 auto;height:calc(100%/var(--n,10));background:var(--mute)}
@@ -312,6 +320,39 @@ dialog div{display:flex;justify-content:flex-end;gap:8px}
 /* looks like the Mac's own tooltips, but updates live while you drag */
 .tip{position:fixed;transform:translateY(-50%);padding:4px 8px;border:1px solid rgb(var(--fg)/.16);border-radius:6px;background:var(--tip);color:var(--ink);font:400 12px/16px system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.4);white-space:pre;pointer-events:none;z-index:2}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;border:var(--border);border-radius:24px;background:var(--menu);box-shadow:0 4px 16px rgb(0 0 0/.5);font-weight:600;white-space:nowrap}
+</style>
+<style>
+/* ---------- Flat dark ---------- */
+[data-flat] .app{padding:0;gap:0}
+[data-flat] header.bar{height:62px;padding:16px 16px 0;background:var(--head);border-bottom:2px solid var(--head-line)}
+[data-flat] .tabs{height:46px;margin:0 0 -2px 2px}
+[data-flat] .tabs button{padding-bottom:18px;border-radius:0}
+[data-flat] .tabs button:is(:hover,:active){background:transparent}
+[data-flat] .tabs button[aria-selected=true]{background:linear-gradient(var(--accent),var(--accent)) 4px 100%/calc(100% - 8px) 2px no-repeat;box-shadow:none}
+[data-flat] .off .ftu{opacity:var(--off)}
+[data-flat] .off .led{background:var(--track)}
+[data-flat] :is(.main,.main>div){gap:0}
+[data-flat] .panel{padding:0;border:0;border-radius:0}
+[data-flat] .panel+.panel{border-top:2px solid var(--div)}
+[data-flat] .pairs{margin:0;border-radius:0}
+[data-flat] .strip{padding:16px 4px 14px}
+[data-flat] .side .panel{padding:12px 30px 14px 26px;background-color:var(--side);border-left:2px solid var(--div)}
+[data-flat] .side .panel:hover{background-color:var(--card-hover)}
+[data-flat] .side .panel:has(.fader:active){background-color:var(--card-active)}
+[data-flat] .knob{position:relative}
+[data-flat] .knob::before{content:"";position:absolute;inset:17.5%;border-radius:50%;box-shadow:0 4px 8px rgb(0 0 0/.5)}
+[data-flat] .knob svg{position:relative}
+[data-flat] :is(.thumb,.pan u){box-shadow:0 2px 4px rgb(0 0 0/.5)}
+[data-flat] .alert{margin:16px;background:var(--side)}
+[data-flat] .foot{padding:8px 16px;border-top:2px solid var(--div)}
+@media(min-width:1040px){
+  [data-flat] .main{grid-template-columns:minmax(0,1fr) 350px}
+  /* the first channel reaches the window edge, with its controls in line with the tabs */
+  [data-flat] .pairs{padding-left:18px}
+  [data-flat] .pair:first-child .strip:first-child{margin-left:-18px;padding-left:24px;border-left:0}
+}
+@media(max-width:1039px){[data-flat] .side .panel{padding-inline:16px;border-top:2px solid var(--div)}[data-flat] .side .panel:first-child{border-left:0}}
+@media(max-width:680px){[data-flat] header.bar{height:auto}[data-flat] .tabs{margin-left:0}}
 </style>
   <footer class="bar foot">
     <span>Mockup with simulated sound levels. Drag knobs and faders up or down and pan left or right. Double-click to reset.</span>
@@ -434,15 +475,18 @@ $('tabs').innerHTML=outs.map((o,i)=>`<button role="tab" id="tab${i}">${o}</butto
 outs.forEach((o,i)=>{$('tab'+i).onclick=()=>{S.pair=i;done(false)}});
 $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){S.pair=(S.pair+d)%4;done(false);$('tab'+S.pair).focus()}};
 $('buffer').innerHTML=[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===5?' selected':''}>${n} ms</option>`).join('');
-$('theme').value=look.theme;$('contrast').checked=look.contrast;$('color').checked=look.color;
+/* Flat dark starts with grey meters, so it remembers its own choice */
+function colorKey(){return look.theme==='flat'?'flatColor':'color'}
+$('theme').value=look.theme;$('contrast').checked=look.contrast;$('color').checked=look[colorKey()];
 /* The app also needs the colour at the top, for its title bar */
 function lookForApp(){return{...look,bg:getComputedStyle(document.documentElement).getPropertyValue('--top').trim()}}
 function lookChanged(){
-  look.theme=$('theme').value;look.contrast=$('contrast').checked;look.color=$('color').checked;applyLook();
+  look.theme=$('theme').value;look.contrast=$('contrast').checked;look[colorKey()]=$('color').checked;applyLook();
   if(native)post({t:'look',look:lookForApp()});else try{localStorage.setItem('ultramix-look',JSON.stringify(look))}catch(e){}
   paint();
 }
-for(const i of['theme','contrast','color'])$(i).onchange=lookChanged;
+for(const i of['contrast','color'])$(i).onchange=lookChanged;
+$('theme').onchange=()=>{look.theme=$('theme').value;$('color').checked=look[colorKey()];lookChanged()};
 darkMac.addEventListener('change',()=>{if(look.theme==='auto')lookChanged()});
 /* settings open under the gear, inside the window */
 for(const [btn,pop] of[['gear','settings'],['midi','midilog']])$(pop).addEventListener('toggle',e=>{if(e.newState!=='open')return;const b=$(btn).getBoundingClientRect(),q=$(pop);q.style.top=b.bottom+8+'px';q.style.left=clamp(b.right-q.offsetWidth,8,innerWidth-q.offsetWidth-8)+'px'});

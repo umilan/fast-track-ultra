@@ -34,8 +34,10 @@ Name, FX amount in %, FX knob, volume fader and meter, pan, MUTE, SOLO.
 
 ## Themes
 
-- Theme is Auto, Dark or Light. High contrast is a separate switch that works with both.
+- Theme is Auto, Dark, Light or Flat dark. High contrast is a separate switch that works with both.
 - All colours are variables at the top of `ui/index.html`. A new theme only changes those.
+- Flat dark runs edge to edge: black header, underlined tab, dividers in place of cards, soft
+  shadows under knobs and handles. It starts with grey meters and remembers that choice separately.
 - High contrast adds outlines to buttons, panels and channels, and brightens the dimmed parts.
 - The app remembers the choice, and its title bar follows the page.
 
