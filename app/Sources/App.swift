@@ -4,7 +4,7 @@ import AppKit
 /// `--selftest [picture.png]` checks the app without hardware and quits.
 let selfTest = CommandLine.arguments.contains("--selftest")
 let store: UserDefaults = selfTest ? UserDefaults(suiteName: "io.github.umilan.ultra-mixer.selftest")! : .standard
-let pageColor = NSColor(srgbRed: 20 / 255, green: 23 / 255, blue: 28 / 255, alpha: 1)     // top of the page
+let pageColor = NSColor(srgbRed: 20 / 255, green: 23 / 255, blue: 28 / 255, alpha: 1)     // top of the dark page
 
 @main
 enum Main {
@@ -30,9 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "UltraMix"
-        window.appearance = NSAppearance(named: .darkAqua)
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = pageColor
+        let match: (Look?) -> Void = { [weak window = self.window] look in
+            window?.appearance = look == nil ? NSAppearance(named: .darkAqua) : look?.appearance
+            window?.backgroundColor = look?.background ?? pageColor
+        }
+        match(Look.saved)
+        bridge.onLook = match
         window.contentMinSize = NSSize(width: 700, height: 480)
         window.tabbingMode = .disallowed            // one mixer, one window
         window.isReleasedWhenClosed = false

@@ -48,6 +48,26 @@ extension MixerModel {
     }
 }
 
+/// Theme settings. The page owns them; the app remembers them and matches its window.
+struct Look: Codable, Equatable {
+    var theme: String           // auto, dark, light
+    var contrast, color: Bool
+    var bg: String              // #rrggbb, the colour at the top of the page
+
+    static var saved: Look? {
+        store.data(forKey: "look").flatMap { try? JSONDecoder().decode(Look.self, from: $0) }
+    }
+    func save() { store.set(try? JSONEncoder().encode(self), forKey: "look") }
+
+    var appearance: NSAppearance? {     // nil follows the Mac
+        theme == "auto" ? nil : NSAppearance(named: theme == "light" ? .aqua : .darkAqua)
+    }
+    var background: NSColor {
+        guard bg.count == 7, let v = Int(bg.dropFirst(), radix: 16) else { return pageColor }
+        return NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+}
+
 /// Everything the page shows apart from meters and MIDI.
 private struct PageState: Encodable, Equatable {
     var ui: UIMixer
@@ -90,6 +110,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let web: MixerWebView
     let midi: MidiIn
     private(set) var pageReady = false
+    var onLook: ((Look) -> Void)?
     private var sent: PageState?
     private var bag = Set<AnyCancellable>()
 
@@ -101,7 +122,8 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         super.init()
         cfg.userContentController.add(self, name: "ftu")
         web.navigationDelegate = self
-        web.underPageBackgroundColor = pageColor
+        web.underPageBackgroundColor = Look.saved?.background ?? pageColor
+        giveLookToPage()
         web.isInspectable = true            // Safari > Develop: try out CSS on the running app
         web.allowsMagnification = false
 
@@ -115,6 +137,23 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
         let page = Bundle.main.resourceURL!.appendingPathComponent("ui/index.html")
         web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+
+    /// The page reads this before it draws, so it never opens in the wrong theme.
+    private func giveLookToPage() {
+        let scripts = web.configuration.userContentController
+        scripts.removeAllUserScripts()
+        guard let l = Look.saved, let d = try? JSONEncoder().encode(l) else { return }
+        scripts.addUserScript(WKUserScript(source: "window.ftuLook=\(String(decoding: d, as: UTF8.self))",
+                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private func take(_ look: Look?) {
+        guard let look else { return }
+        look.save()
+        giveLookToPage()
+        web.underPageBackgroundColor = look.background
+        onLook?(look)
     }
 
     // MARK: app -> page
@@ -154,7 +193,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     // MARK: page -> app
 
-    private struct Message: Decodable { let t: String; let ui: UIMixer?; let k: String?; let v: Double?; let name: String? }
+    private struct Message: Decodable { let t: String; let ui: UIMixer?; let k: String?; let v: Double?; let name: String?; let look: Look? }
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let text = message.body as? String,
@@ -162,9 +201,11 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         switch m.t {
         case "ready":
             pageReady = true
+            take(m.look)
             model.refreshPresets()
             sendState(force: true)
             midi.rescan()
+        case "look": take(m.look)
         case "ui":
             guard let u = m.ui else { return }
             model.apply(u)

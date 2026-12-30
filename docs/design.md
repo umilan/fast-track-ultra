@@ -6,8 +6,8 @@
   Effects on the right. The four panels form an even grid.
 - Tabs at the top left pick the output pair. Channels and Master belong to the open tab.
 - Top right: Preset, MIDI activity, FTU status, Settings.
-- Settings holds clock, sample rate, USB buffer, always-on meters, colored meters,
-  Mac volume on Out 1/2 and Reset to defaults.
+- Settings holds clock, sample rate, USB buffer, always-on meters, theme, high contrast,
+  colored meters,  Mac volume on Out 1/2 and Reset to defaults.
 
 ## Channel, top to bottom
 
@@ -30,6 +30,14 @@ Name, FX amount in %, FX knob, volume fader and meter, pan, MUTE, SOLO.
 | Pink | Effects |
 | White | Pan and balance |
 | Red / yellow | Mute / solo |
+
+
+## Themes
+
+- Theme is Auto, Dark or Light. High contrast is a separate switch that works with both.
+- All colours are variables at the top of `ui/index.html`. A new theme only changes those.
+- High contrast adds outlines to buttons, panels and channels, and brightens the dimmed parts.
+- The app remembers the choice, and its title bar follows the page.
 
 ## Style
 

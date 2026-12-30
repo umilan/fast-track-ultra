@@ -77,13 +77,37 @@ with sync_playwright() as p:
     page.click("text=Show as connected")
     assert page.is_visible("#alert")
 
+    # Themes: all four looks differ, are remembered, and Auto follows the system
+    page = browser.new_page(viewport={"width": 1280, "height": 820}, color_scheme="light")
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(PAGE)
+    back = lambda: page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--page')+getComputedStyle(document.body).color")
+    seen = set()
+    for theme in ("dark", "light"):
+        for _ in range(2):
+            page.click("#gear")
+            page.select_option("#theme", theme)
+            page.click("#contrast")
+            page.keyboard.press("Escape")
+            seen.add(back())
+            assert page.evaluate("document.documentElement.scrollHeight") <= 860
+    assert len(seen) == 4, seen
+    page.click("#gear")
+    page.select_option("#theme", "auto")
+    page.click("#contrast")
+    page.reload()
+    assert page.evaluate("[look.theme,look.contrast,document.documentElement.dataset.mode]") == ["auto", True, "light"]
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_function("document.documentElement.dataset.mode==='dark'")
+
     # The page inside the app: a stand-in for the Swift side records what the page sends
     page = browser.new_page(viewport={"width": 1280, "height": 820})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("window.sent=[];window.webkit={messageHandlers:{ftu:{postMessage:m=>sent.push(JSON.parse(m))}}}")
     page.goto(PAGE)
     take = lambda: page.evaluate("sent.splice(0)")
-    assert take() == [{"t": "ready"}]
+    look = {"theme": "dark", "contrast": False, "color": True, "bg": "#14171c"}
+    assert take() == [{"t": "ready", "look": look}]
     assert not page.is_visible("#m0 u") and page.inner_text("#pk16") == "pk −∞", "meters start empty"
     page.click("#tab1")
     page.wait_for_timeout(80)
@@ -119,6 +143,11 @@ with sync_playwright() as p:
     page.wait_for_selector(".mrow")
     rows = page.inner_text("#mrows")
     assert "Snare" in rows and "C3" in rows
+    page.keyboard.press("Escape")
+    page.click("#gear")
+    page.select_option("#theme", "light")
+    assert take() == [{"t": "look", "look": {**look, "theme": "light", "bg": "#eceef2"}}]
+    page.keyboard.press("Escape")
     show(connected=False, released=None)
     assert "Driver not found" in page.inner_text("#alert") and page.is_disabled("#preset")
 

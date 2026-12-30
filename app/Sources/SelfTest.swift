@@ -68,6 +68,14 @@ final class SelfTest {
         await wait(0.3)
         check(model.mixes != saved, "undo brings back the mix from before loading")
 
+        // Themes
+        _ = await js("const t=document.getElementById('theme');t.value='light';t.dispatchEvent(new Event('change'))")
+        await wait(0.3)
+        check(Look.saved?.theme == "light" && app.window.appearance?.name == .aqua, "the window follows the light theme")
+        _ = await js("const t=document.getElementById('theme');t.value='dark';t.dispatchEvent(new Event('change'))")
+        await wait(0.3)
+        check(app.window.appearance?.name == .darkAqua && app.window.backgroundColor == Look.saved?.background, "the window follows the dark theme")
+
         // Meters
         _ = await js("ftu.meters([...Array(16).fill(0),0.5,1])")
         let peak = await js("return document.getElementById('pk16').textContent") as? String
