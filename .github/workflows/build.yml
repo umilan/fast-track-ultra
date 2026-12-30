@@ -22,14 +22,14 @@ jobs:
           # Compiler errors also become annotations on the commit
           ./build.sh --universal 2>&1 | tee build.log | sed -E 's/^([^: ]+\.(swift|c|h)):([0-9]+):([0-9]+): error: (.*)$/::error file=\1,line=\3,col=\4::\5/'
       - name: Self-test
-        run: FTU_PRESET_DIR="$(mktemp -d)/Presets" "build/Ultra Mixer.app/Contents/MacOS/UltraMixer" --selftest "$PWD/build/window.png"
+        run: FTU_PRESET_DIR="$(mktemp -d)/Presets" "build/UltraMix (M-Audio Fast Track Ultra Mix).app/Contents/MacOS/UltraMix" --selftest "$PWD/build/window.png"
         timeout-minutes: 3
       - name: Package
-        run: cd build && ditto -c -k --keepParent "Ultra Mixer.app" "Ultra-Mixer-$(cat ../VERSION).zip"
+        run: cd build && ditto -c -k --keepParent "UltraMix (M-Audio Fast Track Ultra Mix).app" "UltraMix-$(cat ../VERSION).zip"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Ultra-Mixer
+          name: UltraMix
           path: |
             build/*.zip
             build/window.png

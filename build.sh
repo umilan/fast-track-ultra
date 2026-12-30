@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "build/Ultra Mixer.app". Needs Apple's command line tools: xcode-select --install
+# Builds "build/UltraMix (M-Audio Fast Track Ultra Mix).app". Needs Apple's command line tools: xcode-select --install
 #   ./build.sh              for this Mac
 #   ./build.sh --universal  for Apple Silicon and Intel
 #   ./build.sh --install    also copies it to /Applications
@@ -14,7 +14,7 @@ for a in "$@"; do case "$a" in
   *) echo "Unknown option: $a"; exit 2 ;;
 esac; done
 
-MIN=14.0; APP="build/Ultra Mixer.app"; OBJ=build/obj
+MIN=14.0; NAME="UltraMix (M-Audio Fast Track Ultra Mix)"; APP="build/$NAME.app"; OBJ=build/obj
 VERSION=$(tr -d '[:space:]' < VERSION)
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 rm -rf "$APP" "$OBJ"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$OBJ"
@@ -23,12 +23,12 @@ SLICES=()
 for arch in $ARCHS; do
   echo "Compiling for $arch"
   clang -O2 -Wall -target "$arch-apple-macos$MIN" -Iapp/core/include -c app/core/src/mixer.c -o "$OBJ/mixer-$arch.o"
-  swiftc -O -parse-as-library -swift-version 5 -module-name UltraMixer -target "$arch-apple-macos$MIN" \
+  swiftc -O -parse-as-library -swift-version 5 -module-name UltraMix -target "$arch-apple-macos$MIN" \
     -import-objc-header app/Bridging.h -Xcc -Iapp/core/include \
-    app/Sources/*.swift "$OBJ/mixer-$arch.o" -o "$OBJ/UltraMixer-$arch"
-  SLICES+=("$OBJ/UltraMixer-$arch")
+    app/Sources/*.swift "$OBJ/mixer-$arch.o" -o "$OBJ/UltraMix-$arch"
+  SLICES+=("$OBJ/UltraMix-$arch")
 done
-lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/UltraMixer"
+lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/UltraMix"
 
 sed -e "s/@VERSION@/$VERSION/" -e "s/@BUILD@/$BUILD/" app/Info.plist > "$APP/Contents/Info.plist"
 cp -R ui "$APP/Contents/Resources/ui"
@@ -43,7 +43,8 @@ codesign --force --sign - "$APP"
 echo "Built $APP ($VERSION)"
 
 if [ "$INSTALL" = 1 ]; then
-  rm -rf "/Applications/Ultra Mixer.app"
+  # Also removes the copy from 0.1.0, which had another name
+  rm -rf "/Applications/$NAME.app" "/Applications/Ultra Mixer.app"
   cp -R "$APP" /Applications/
   echo "Installed in /Applications"
 fi

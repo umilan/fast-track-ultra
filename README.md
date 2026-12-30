@@ -1,10 +1,12 @@
-# Ultra Mixer
+# UltraMix
+
+Full app name: **UltraMix (M-Audio Fast Track Ultra Mix)**, so Spotlight finds it by any of those words.
 
 A mixer app for the M-Audio Fast Track Ultra on modern Macs. It works with
 [open-ftu](https://github.com/altucor/open-ftu), a free driver by altucor, and can be used in place
 of its FTU Mixer app.
 
-**Status:** version 0.1.0, first working build. Not yet tested with the interface connected.
+**Status:** version 0.1.1. Not yet compiled or tested with the interface connected.
 
 ## Build and run
 
@@ -15,14 +17,14 @@ driver (see `docs/hardware.md`).
 git clone https://github.com/umilan/fast-track-ultra.git
 cd fast-track-ultra
 ./build.sh --install
-open "/Applications/Ultra Mixer.app"
+open "/Applications/UltraMix (M-Audio Fast Track Ultra Mix).app"
 ```
 
 Quit open-ftu's own FTU Mixer first. Both apps control the same hardware mixer, and each restores
 its own saved mix.
 
 GitHub also builds the app on every change: open the newest run under Actions and download
-**Ultra-Mixer**. It is not notarized by Apple, so macOS asks before opening a downloaded copy.
+**UltraMix**. It is not notarized by Apple, so macOS asks before opening a downloaded copy.
 
 ## How it works
 
@@ -53,7 +55,7 @@ app, Safari > Develop shows the page's inspector.
 ```sh
 pip install playwright && playwright install chromium
 python3 tests/check_ui.py
-"build/Ultra Mixer.app/Contents/MacOS/UltraMixer" --selftest
+"build/UltraMix (M-Audio Fast Track Ultra Mix).app/Contents/MacOS/UltraMix" --selftest
 ```
 
 The self-test checks the app without touching the interface or your settings.

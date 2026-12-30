@@ -30,7 +30,7 @@ final class MidiIn: @unchecked Sendable {
     /// False if macOS's MIDI service isn't available.
     @discardableResult
     func start() -> Bool {
-        let st = MIDIClientCreateWithBlock("Ultra Mixer" as CFString, &client) { [weak self] note in
+        let st = MIDIClientCreateWithBlock("UltraMix" as CFString, &client) { [weak self] note in
             guard note.pointee.messageID == .msgSetupChanged else { return }
             DispatchQueue.main.async { self?.rescan() }
         }

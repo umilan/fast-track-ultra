@@ -82,8 +82,8 @@ final class SelfTest {
         check(MidiIn.parse([0x2099_2664, 0x2089_2600, 0x10F8_0000, 0x20B9_0440])
             == [MidiEvent(k: .note, n: 38, v: 100, ch: 10), MidiEvent(k: .cc, n: 4, v: 64, ch: 10)], "MIDI messages are read correctly")
         var client = MIDIClientRef(), source = MIDIEndpointRef()
-        guard MIDIClientCreate("Ultra Mixer test" as CFString, nil, nil, &client) == noErr,
-              MIDISourceCreateWithProtocol(client, "Ultra Mixer self-test" as CFString, ._1_0, &source) == noErr else {
+        guard MIDIClientCreate("UltraMix test" as CFString, nil, nil, &client) == noErr,
+              MIDISourceCreateWithProtocol(client, "UltraMix self-test" as CFString, ._1_0, &source) == noErr else {
             print("skip  live MIDI: this Mac has no MIDI service"); return
         }
         await wait(1)

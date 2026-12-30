@@ -1,4 +1,4 @@
-// Ultra Mixer: one window with the web interface, plus the menus.
+// UltraMix: one window with the web interface, plus the menus.
 import AppKit
 
 /// `--selftest [picture.png]` checks the app without hardware and quits.
@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bridge = WebBridge(model: model)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Ultra Mixer"
+        window.title = "UltraMix"
         window.appearance = NSAppearance(named: .darkAqua)
         window.titlebarAppearsTransparent = true
         window.backgroundColor = pageColor
@@ -60,12 +60,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func item(_ t: String, _ a: Selector, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) -> NSMenuItem {
             let i = NSMenuItem(title: t, action: a, keyEquivalent: key); i.keyEquivalentModifierMask = mods; i.target = target; return i
         }
-        menu("Ultra Mixer", [
-            item("About Ultra Mixer", #selector(about), target: self), .separator(),
-            item("Hide Ultra Mixer", #selector(NSApplication.hide(_:)), "h"),
+        menu("UltraMix", [
+            item("About UltraMix", #selector(about), target: self), .separator(),
+            item("Hide UltraMix", #selector(NSApplication.hide(_:)), "h"),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))), .separator(),
-            item("Quit Ultra Mixer", #selector(NSApplication.terminate(_:)), "q")])
+            item("Quit UltraMix", #selector(NSApplication.terminate(_:)), "q")])
         menu("File", [
             item("Import Preset…", #selector(importPreset), "o", target: self),
             item("Export Preset…", #selector(exportPreset), "e", target: self),

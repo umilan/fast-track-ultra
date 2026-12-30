@@ -95,7 +95,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     init(model: MixerModel) {
         self.model = model
-        midi = MidiIn(match: selfTest ? "Ultra Mixer self-test" : "Fast Track")
+        midi = MidiIn(match: selfTest ? "UltraMix self-test" : "Fast Track")
         let cfg = WKWebViewConfiguration()
         web = MixerWebView(frame: .zero, configuration: cfg)
         super.init()
