@@ -1,8 +1,9 @@
-"""Browser checks for the mockup. Needs: pip install playwright && playwright install chromium"""
+"""Browser checks for the interface, as a demo and connected to a stand-in for the Mac app. Needs: pip install playwright && playwright install chromium"""
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-PAGE = (Path(__file__).resolve().parent.parent / "mockup" / "index.html").as_uri()
+PAGE = (Path(__file__).resolve().parent.parent / "ui" / "index.html").as_uri()
 
 
 def drag(page, selector, dx, dy):
@@ -75,6 +76,49 @@ with sync_playwright() as p:
     assert page.is_visible("#noret")
     page.click("text=Show as connected")
     assert page.is_visible("#alert")
+
+    # The page inside the app: a stand-in for the Swift side records what the page sends
+    page = browser.new_page(viewport={"width": 1280, "height": 820})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("window.sent=[];window.webkit={messageHandlers:{ftu:{postMessage:m=>sent.push(JSON.parse(m))}}}")
+    page.goto(PAGE)
+    take = lambda: page.evaluate("sent.splice(0)")
+    assert take() == [{"t": "ready"}]
+    page.click("#tab1")
+    page.wait_for_timeout(80)
+    assert take() == [], "nothing may be sent before the app has given its state"
+
+    strip = lambda db=-999, pan=0: {"db": db, "pan": pan, "mute": False, "solo": False}
+    mix = {"s": [strip() for _ in range(16)], "l": [False] * 8,
+           "m": {"db": 0, "bal": 0, "w": 1, "L": False, "R": False, "swap": False}}
+    mix["s"][8] = strip(-12, -1)
+    state = {"ui": {"pair": 0, "mix": [mix] * 4, "send": [-999] * 16, "prog": 2, "fx": [100, 64, 64], "ret": [-999, -999]},
+             "connected": True, "released": 0, "clock": 0, "locked": False, "rate": 44100, "buffer": 7, "always": False,
+             "macvol": True, "presets": ["Band"], "preset": None, "edited": False, "force": True, "error": None,
+             "done": None, "undo": False}
+    show = lambda **k: page.evaluate("t=>ftu.state(JSON.parse(t))", json.dumps({**state, **k}))
+    show()
+    page.wait_for_timeout(80)
+    assert take() == [], "showing the state must not send anything back"
+    assert value(page, "#fd8") == "−12.0 dB" and page.input_value("#rate") == "44.1 kHz" and page.input_value("#buffer") == "7"
+    page.click("#mute8")
+    page.wait_for_timeout(80)
+    m = take()
+    assert len(m) == 1 and m[0]["t"] == "ui" and m[0]["ui"]["mix"][0]["s"][8]["mute"] is True
+    assert m[0]["ui"]["mix"][1]["s"][8]["mute"] is False
+    show(force=False)
+    assert page.get_attribute("#mute8", "aria-pressed") == "true", "a late update must not undo an edit"
+    page.click("#gear")
+    page.select_option("#buffer", "9")
+    page.keyboard.press("Escape")
+    page.select_option("#preset", "p:Band")
+    assert take() == [{"t": "set", "k": "buffer", "v": 9}, {"t": "load", "name": "Band"}]
+    page.evaluate("ftu.midi([{k:'note',n:38,v:100,ch:10},{k:'note',n:60,v:9,ch:1}])")
+    page.click("#midi")
+    rows = page.inner_text("#mrows")
+    assert "Snare" in rows and "C3" in rows
+    show(connected=False, released=None)
+    assert "Driver not found" in page.inner_text("#alert") and page.is_disabled("#preset")
 
     assert not errors, errors
     browser.close()

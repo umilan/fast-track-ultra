@@ -1,0 +1,39 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build
+        run: |
+          set -o pipefail
+          # Compiler errors also become annotations on the commit
+          ./build.sh --universal 2>&1 | tee build.log | sed -E 's/^([^: ]+\.(swift|c|h)):([0-9]+):([0-9]+): error: (.*)$/::error file=\1,line=\3,col=\4::\5/'
+      - name: Self-test
+        run: FTU_PRESET_DIR="$(mktemp -d)/Presets" "build/Ultra Mixer.app/Contents/MacOS/UltraMixer" --selftest "$PWD/build/window.png"
+        timeout-minutes: 3
+      - name: Package
+        run: cd build && ditto -c -k --keepParent "Ultra Mixer.app" "Ultra-Mixer-$(cat ../VERSION).zip"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ultra-Mixer
+          path: |
+            build/*.zip
+            build/window.png
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 tests/check_ui.py

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FTU Mixer mockup</title>
+<title>Ultra Mixer</title>
 <meta name="claude:search" content="Clickable mockup of a dark audio mixer app for the Fast Track Ultra interface. Eight input strips and eight DAW strips with an effects send knob above the pan knob, faders, meters, solo, mute and stereo link, plus master and effects panels. Levels are simulated. Also called a mixing console, control panel or audio interface mixer.">
 <style>
 /* ---------- Original FTU Mixer theme ---------- */
@@ -59,12 +59,13 @@ header.bar{align-items:flex-start;height:28px}
 .bar>.ftu{height:28px;padding:0 12px;border-radius:14px;background:var(--ctl);color:var(--ink);font:500 12px/16px system-ui,-apple-system,sans-serif;letter-spacing:0;text-transform:none}
 .midi i{width:8px;height:8px;border-radius:50%;background:var(--track)}
 .midi i.on{background:var(--ok)}.mono .midi i.on{background:rgb(255 255 255/.55)}
-#mrows{display:grid;gap:4px;min-height:156px;align-content:start}
-.mrow{display:grid;grid-template-columns:36px 1fr 48px 28px;gap:8px;align-items:center;height:16px;color:var(--ink-2)}
+#mrows{display:grid;gap:4px;min-height:196px;align-content:start}
+.mrow{display:grid;grid-template-columns:32px 24px 1fr 32px 32px 24px;gap:8px;align-items:center;height:16px;color:var(--ink-2);white-space:nowrap}
 .mrow b{color:var(--ink);font-weight:600}.mrow span:last-child{text-align:right}
 .mrow u{height:2px;background:linear-gradient(to right,var(--ink) calc(var(--v)*100%),var(--track) 0)}
 .mnote{color:var(--ink-2)}
 .settings{inset:auto;margin:0;width:264px;padding:12px;border:0;border-radius:var(--r-card);background:var(--menu);color:var(--ink);box-shadow:0 8px 24px rgb(0 0 0/.5)}
+#midilog{width:320px}
 .settings:popover-open{display:grid;gap:8px}
 .st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
 .st p{color:var(--ink-2);padding-right:4px}
@@ -99,7 +100,7 @@ header.bar{align-items:flex-start;height:28px}
   <div class="settings" id="midilog" popover aria-label="MIDI in">
     <div class="st"><h2>MIDI in</h2><p id="mcount"></p></div>
     <div id="mrows"></div>
-    <p class="mnote">Newest on top. Simulated notes.</p>
+    <p class="mnote">Newest on top.<span class="demo"> Simulated notes.</span></p>
   </div>
   <div class="settings" id="settings" popover aria-label="Settings">
     <div class="st"><h2>Settings</h2><p id="status"></p></div>
@@ -258,6 +259,9 @@ header.bar{align-items:flex-start;height:28px}
 
 <style>
 .foot{justify-content:space-between}
+.native .foot,.native .demo{display:none}
+.native body{user-select:none;-webkit-user-select:none;cursor:default;overscroll-behavior:none}
+.btn:disabled{opacity:.4;cursor:default}
 .foot>span:first-child{color:var(--ink-2);flex:1}
 dialog{border:var(--border);border-radius:var(--r-card);background:var(--menu);color:var(--ink);padding:16px;width:min(320px,calc(100vw - 32px))}
 dialog::backdrop{background:rgb(0 0 0/.5)}
@@ -297,9 +301,20 @@ const mix=p=>({s:names.map((_,i)=>i===8+2*p?strip(0,-1):i===9+2*p?strip(0,1):str
 const defaults=()=>({pair:0,mix:[0,1,2,3].map(mix),send:names.map(()=>OFF),prog:0,fx:[100,64,64],ret:[OFF,OFF]});
 const sample=()=>{const d=defaults(),m=d.mix[0];m.s[0]=strip(-6,-.3);m.s[1]=strip(-3,.2);d.send[0]=-18;d.send[1]=-9;d.prog=5;d.ret=[-6,OFF];return d};
 const copy=o=>JSON.parse(JSON.stringify(o));
-let S=sample(), P={'Guitar and vocal':sample()}, back=null, cur='';
-try{const o=JSON.parse(localStorage.getItem('ftu-mock-1'));if(o){S=o.S;P=o.P}}catch(e){}
-const save=()=>{try{localStorage.setItem('ftu-mock-1',JSON.stringify({S,P}))}catch(e){}};
+/* Inside the Mac app this page talks to Swift through `native`. In a browser it runs as a demo with simulated sound. */
+const native=window.webkit?.messageHandlers?.ftu, post=o=>native.postMessage(JSON.stringify(o));
+let ready=!native, lastEdit=-1e9, pushT=0, clockLocked=true, midiFound=true;
+let S=native?defaults():sample(), P=native?{}:{'Guitar and vocal':sample()}, back=null, cur='', edited=false;
+if(native)document.documentElement.classList.add('native');
+if(!native)try{const o=JSON.parse(localStorage.getItem('ftu-mock-1'));if(o){S=o.S;P=o.P}}catch(e){}
+/* Nothing is sent to the hardware before the app has told us its real state (ready). */
+const save=(changed=true)=>{
+  if(changed&&cur&&!edited){edited=true;fillPresets()}
+  if(!native){try{localStorage.setItem('ftu-mock-1',JSON.stringify({S,P}))}catch(e){}return}
+  if(!ready)return;
+  lastEdit=performance.now();
+  if(!pushT)pushT=setTimeout(()=>{pushT=0;post({t:'ui',ui:S})},16);
+};
 const M=()=>S.mix[S.pair], linked=i=>M().l[i>>1], both=i=>linked(i)?[i,i^1]:[i];
 
 /* ---------- Knobs and faders ---------- */
@@ -377,41 +392,45 @@ control('fr',{fader:1,get:()=>pos(S.ret[S.pair]??OFF),set:v=>{S.ret[S.pair]=toDb
 
 /* ---------- Top bars ---------- */
 $('tabs').innerHTML=outs.map((o,i)=>`<button role="tab" id="tab${i}">${o}</button>`).join('');
-outs.forEach((o,i)=>{$('tab'+i).onclick=()=>{S.pair=i;done()}});
-$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){S.pair=(S.pair+d)%4;done();$('tab'+S.pair).focus()}};
+outs.forEach((o,i)=>{$('tab'+i).onclick=()=>{S.pair=i;done(false)}});
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){S.pair=(S.pair+d)%4;done(false);$('tab'+S.pair).focus()}};
 $('buffer').innerHTML=[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===5?' selected':''}>${n} ms</option>`).join('');
-try{$('color').checked=localStorage.getItem('ftu-mock-color')!=='0'}catch(e){}
-$('color').onchange=()=>{try{localStorage.setItem('ftu-mock-color',$('color').checked?'1':'0')}catch(e){}paint()};
+try{$('color').checked=localStorage.getItem('ftu-color')!=='0'}catch(e){}
+$('color').onchange=()=>{try{localStorage.setItem('ftu-color',$('color').checked?'1':'0')}catch(e){}paint()};
 /* settings open under the gear, inside the window */
 for(const [btn,pop] of[['gear','settings'],['midi','midilog']])$(pop).addEventListener('toggle',e=>{if(e.newState!=='open')return;const b=$(btn).getBoundingClientRect(),q=$(pop);q.style.top=b.bottom+8+'px';q.style.left=clamp(b.right-q.offsetWidth,8,innerWidth-q.offsetWidth-8)+'px'});
-for(const i of['clock','rate','buffer','conn'])$(i).onchange=()=>paint();
+const setting={clock:()=>+$('clock').value,rate:()=>parseFloat($('rate').value)*1000,buffer:()=>+$('buffer').value,always:()=>$('always').checked,macvol:()=>$('macvol').checked};
+for(const k in setting)$(k).onchange=()=>{if(native)post({t:'set',k,v:+setting[k]()});paint()};
+$('conn').onchange=()=>paint();
 const group=(id,a,b)=>{$(id).onclick=()=>{const g=M().s.slice(a,b),v=!g.every(s=>s.mute);g.forEach(s=>{s.mute=v});done()}};
 group('muteIn',0,8);group('muteDaw',8,16);
 let timer;
 const toast=(m,u)=>{$('tmsg').textContent=m;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},6000)};
 $('undo').onclick=()=>{if(back)S=back;back=null;$('toast').hidden=true;done()};
-$('reset').onclick=()=>{$('settings').hidePopover();back=copy(S);S={...defaults(),pair:S.pair};cur='';fillPresets();done();toast('Mix reset to defaults',true)};
+$('reset').onclick=()=>{$('settings').hidePopover();back=copy(S);S={...defaults(),pair:S.pair};cur='';edited=false;fillPresets();done();toast('Mix reset to defaults',true)};
 function fillPresets(){
   const sel=$('preset');sel.textContent='';
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
-  add('','None');Object.keys(P).forEach(n=>add('p:'+n,n));add('+','Save as...');
+  add('','None');Object.keys(P).forEach(n=>add('p:'+n,n===cur&&edited?n+' (edited)':n));add('+','Save as...');
   if(cur)add('-','Delete “'+cur+'”');
   sel.value=cur?'p:'+cur:'';
 }
 $('preset').onchange=e=>{const v=e.target.value;
-  if(v==='+'){$('pname').value='';$('dlg').showModal();fillPresets()}
-  else if(v==='-'){delete P[cur];toast('Preset deleted');cur='';fillPresets();save()}
-  else if(v){cur=v.slice(2);back=copy(S);S={...copy(P[cur]),pair:S.pair};fillPresets();done();toast('Loaded “'+cur+'”',true)}
-  else{cur='';fillPresets()}};
+  if(v==='+'){$('pname').value=cur;$('dlg').showModal();fillPresets()}
+  else if(v==='-'){if(native)post({t:'delete',name:cur});else{delete P[cur];save(false)}toast(native?'Preset moved to the Trash':'Preset deleted');cur='';fillPresets()}
+  else if(v){const n=v.slice(2);back=copy(S);
+    if(native){post({t:'load',name:n});return}
+    cur=n;edited=false;S={...copy(P[n]),pair:S.pair};fillPresets();done(false);toast('Loaded “'+n+'”',true)}
+  else{cur='';edited=false;fillPresets()}};
 $('dcancel').onclick=()=>$('dlg').close();
-$('dform').onsubmit=e=>{e.preventDefault();const n=$('pname').value.trim();if(!n)return;P[n]=copy(S);cur=n;fillPresets();save();$('dlg').close();toast('Saved “'+n+'”')};
+$('dform').onsubmit=e=>{e.preventDefault();const n=$('pname').value.trim();if(!n)return;$('dlg').close();if(native){post({t:'ui',ui:S});post({t:'save',name:n});return}P[n]=copy(S);cur=n;edited=false;fillPresets();save(false);toast('Saved “'+n+'”')};
 
 /* ---------- Paint ---------- */
 const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
 function paint(){
   const m=M(),any=m.s.some(s=>s.solo),on=$('conn').checked,sp=$('clock').value==='1';
   $('app').classList.toggle('off',!on);$('app').classList.toggle('mono',!$('color').checked);$('alert').hidden=on;$('main').inert=!on;
-  $('ftu').title='Fast Track Ultra: '+(on?'connected':'not connected');$('status').textContent=on?(sp?'Following S/PDIF input':'Connected'):'Not connected';
+  $('ftu').title='Fast Track Ultra: '+(on?'connected':'not connected');$('status').textContent=on?(sp?(clockLocked?'Following S/PDIF input':'No S/PDIF signal'):'Connected'):'Not connected';$('reset').disabled=$('preset').disabled=!on;
   $('rate').disabled=sp;
   Object.keys(C).forEach(paintControl);
   m.s.forEach((s,i)=>{
@@ -430,7 +449,7 @@ function paint(){
   const r=S.pair<2;$('ret').hidden=!r;$('noret').hidden=r;
   if(r){$('retl').textContent='to '+outs[S.pair];$('retv').textContent=txt(S.ret[S.pair])+' dB'}
 }
-function done(){paint();save()}
+function done(changed=true){paint();save(changed)}
 
 /* ---------- Simulated levels ---------- */
 const src={0:-14,1:-11,8:-8,9:-8.5,10:-26,11:-28}, lv=Array(18).fill(0), hold=Array(18).fill(0), at=Array(18).fill(0), peak=Array(18).fill(OFF);
@@ -440,7 +459,6 @@ const share=(i,p)=>p<=0?0:p>=1?1:(7+p*(high[i]-14))/high[i];
 const size=new ResizeObserver(es=>es.forEach(({target:t})=>{const i=+t.id.slice(1),n=Math.max(6,Math.round(t.clientHeight/6));dots[i]=n;high[i]=t.clientHeight||90;t.style.setProperty('--n',n);t.style.setProperty('--g',Math.round(share(i,pos(-12))*n)/n*100+'%');t.style.setProperty('--y',Math.min(n-1,Math.round(share(i,pos(-3))*n))/n*100+'%')}));
 for(let i=0;i<18;i++)size.observe($('m'+i));
 function tick(){
-  faderTip();
   const now=performance.now(),run=$('conn').checked&&$('always').checked,m=M(),any=m.s.some(s=>s.solo),x=m.m;let L=0,R=0;
   for(let i=0;i<16;i++){
     const hit=.55+.45*Math.abs(Math.sin(now/(240+i*17))),g=run&&src[i]!=null?lin(src[i])*hit*(.7+.3*Math.random()):0;
@@ -449,6 +467,11 @@ function tick(){
   }
   L=Math.sqrt(L);R=Math.sqrt(R);const mid=(L+R)/2;L=mid+(L-mid)*x.w;R=mid+(R-mid)*x.w;if(x.swap)[L,R]=[R,L];
   const g=lin(x.db);lv[16]=x.L?0:L*g*Math.min(1,1-x.bal);lv[17]=x.R?0:R*g*Math.min(1,1+x.bal);
+  drawMeters();
+}
+/* lv: linear levels, 0 to 15 channels, 16 and 17 the open output */
+function drawMeters(){
+  faderTip();const now=performance.now();
   for(let i=0;i<18;i++){
     if(lv[i]>=hold[i]){hold[i]=lv[i];at[i]=now}else if(now-at[i]>1500)hold[i]=Math.max(lv[i],hold[i]*.9);
     const d=log(lv[i]);if(d>peak[i])peak[i]=d;
@@ -457,20 +480,47 @@ function tick(){
     if(i===17){const p=Math.max(peak[16],peak[17]),b=$('pk16'),t=pk(p);if(b.textContent!==t)b.textContent=t;b.classList.toggle('clip',p>-.1)}
   }
 }
-/* ---------- Simulated MIDI in: a drum pattern, as from pads on the MIDI socket ---------- */
-const drum={36:['C1','Kick'],38:['D1','Snare'],42:['F♯1','Hi-hat'],49:['C♯2','Crash']}, beat=[[36,42],[42],[38,42],[42],[36,42],[36],[38,42],[42]], notes=[];
-let step=0,ledT;
-function midi(){
-  if(!$('conn').checked)return;
-  for(const n of beat[step++%8])notes.unshift([n,60+Math.round(Math.random()*67)]);
-  if(step%32===0)notes.unshift([49,120]);
-  notes.length=Math.min(notes.length,8);
+/* ---------- MIDI in ---------- */
+const GM={35:'Kick 2',36:'Kick',37:'Side stick',38:'Snare',39:'Clap',40:'Snare 2',41:'Low tom 2',42:'Hi-hat',43:'Low tom',44:'Hi-hat pedal',45:'Mid tom 2',46:'Open hi-hat',47:'Mid tom',48:'High tom 2',49:'Crash',50:'High tom',51:'Ride',52:'China',53:'Ride bell',54:'Tambourine',55:'Splash',56:'Cowbell',57:'Crash 2',59:'Ride 2'};
+const CC={1:'Modulation',4:'Pedal',7:'Volume',11:'Expression',64:'Sustain'}, notes=[];
+const noteName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-2);
+let ledT;
+/* e: {k: note | cc | pc | bend | press, n: number, v: 0 to 127, ch: 1 to 16}. Drum names only on channel 10. */
+const midiRow=({k,n,v,ch})=>{
+  const [a,b,c]=k==='note'?[noteName(n),n,ch===10?GM[n]||'':'']:k==='cc'?['CC',n,CC[n]||'']:k==='pc'?['Prog',n+1,'']:k==='bend'?['Bend','','']:['Press','',''];
+  return `<div class="mrow"><b>${a}</b><span>${b}</span><span>${c}</span><span>ch ${ch}</span><u style="--v:${v/127}"></u><span>${k==='pc'?'':v}</span></div>`};
+function drawMidi(){$('mrows').innerHTML=notes.map(midiRow).join('');$('mcount').textContent=midiFound?'Ultra MIDI input':'No MIDI input found'}
+function midi(list){
+  notes.unshift(...list.slice().reverse());notes.length=Math.min(notes.length,10);
   $('mled').classList.add('on');clearTimeout(ledT);ledT=setTimeout(()=>$('mled').classList.remove('on'),90);
-  if($('midilog').matches(':popover-open'))$('mrows').innerHTML=notes.map(([n,v])=>`<div class="mrow"><b>${drum[n][0]}</b><span>${drum[n][1]}</span><u style="--v:${v/127}"></u><span>${v}</span></div>`).join('');
-  $('mcount').textContent='Channel 10';
+  if($('midilog').matches(':popover-open'))drawMidi();
 }
-setInterval(midi,300);
-fillPresets();paint();tick();setInterval(tick,matchMedia('(prefers-reduced-motion:reduce)').matches?1000:50);
+$('midilog').addEventListener('toggle',e=>{if(e.newState==='open')drawMidi()});
+
+if(native){
+  /* ---------- Called by the Mac app ---------- */
+  window.ftu={
+    state(o){
+      const wasReady=ready;ready=true;
+      /* Don't let a late update pull a fader back while it is being moved. */
+      if(o.force||!wasReady||performance.now()-lastEdit>500)S=o.ui;
+      P=Object.fromEntries(o.presets.map(n=>[n,1]));cur=P[o.preset]?o.preset:'';edited=o.edited;
+      $('conn').checked=o.connected;$('clock').value=o.clock;$('buffer').value=o.buffer;$('rate').value=(o.rate/1000).toFixed(1)+' kHz';
+      $('always').checked=o.always;$('macvol').checked=o.macvol;clockLocked=o.locked;
+      $('alert').innerHTML=o.released===null?'<strong>Driver not found.</strong> Install open-ftu, then open this app again.':o.released>0?'<strong>In use by a test tool.</strong> It comes back when the test ends.':'<strong>Ultra not found.</strong> Check the USB cable and the 5 V power supply. Your mix is kept and comes back when it reconnects.';
+      fillPresets();paint();
+      if(o.error)toast(o.error);else if(o.done)toast(o.done,o.undo);
+    },
+    meters(a){for(let i=0;i<18;i++)lv[i]=a[i];drawMeters()},
+    midi, midiSource(found){midiFound=found;drawMidi()}
+  };
+  fillPresets();paint();post({t:'ready'});
+}else{
+  /* ---------- Demo: a drum pattern as from pads on the MIDI socket, and simulated levels ---------- */
+  const beat=[[36,42],[42],[38,42],[42],[36,42],[36],[38,42],[42]], hit=n=>({k:'note',n,v:60+Math.round(Math.random()*67),ch:10});let step=0;
+  setInterval(()=>{if(!$('conn').checked)return;const l=beat[step++%8].map(hit);if(step%32===0)l.push(hit(49));if(step%8===4)l.push({k:'cc',n:4,v:Math.round(Math.random()*127),ch:10});midi(l)},300);
+  fillPresets();paint();tick();setInterval(tick,matchMedia('(prefers-reduced-motion:reduce)').matches?1000:50);
+}
 }
 </script>
 </body>
