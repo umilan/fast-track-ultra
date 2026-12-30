@@ -514,7 +514,7 @@ if(native){
     meters(a){for(let i=0;i<18;i++)lv[i]=a[i];drawMeters()},
     midi, midiSource(found){midiFound=found;drawMidi()}
   };
-  fillPresets();paint();post({t:'ready'});
+  fillPresets();paint();drawMeters();post({t:'ready'});
 }else{
   /* ---------- Demo: a drum pattern as from pads on the MIDI socket, and simulated levels ---------- */
   const beat=[[36,42],[42],[38,42],[42],[36,42],[36],[38,42],[42]], hit=n=>({k:'note',n,v:60+Math.round(Math.random()*67),ch:10});let step=0;

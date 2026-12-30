@@ -1,6 +1,5 @@
 // Ultra Mixer: one window with the web interface, plus the menus.
 import AppKit
-import UniformTypeIdentifiers
 
 /// `--selftest [picture.png]` checks the app without hardware and quits.
 let selfTest = CommandLine.arguments.contains("--selftest")
@@ -54,7 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makeMenu() -> NSMenu {
         let main = NSMenu()
         func menu(_ title: String, _ items: [NSMenuItem]) {
-            let m = NSMenu(title: title); items.forEach(m.addItem)
+            let m = NSMenu(title: title)
+            for x in items { m.addItem(x) }
             let i = NSMenuItem(); i.submenu = m; main.addItem(i)
         }
         func item(_ t: String, _ a: Selector, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) -> NSMenuItem {

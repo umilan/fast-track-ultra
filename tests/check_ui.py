@@ -84,6 +84,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     take = lambda: page.evaluate("sent.splice(0)")
     assert take() == [{"t": "ready"}]
+    assert not page.is_visible("#m0 u") and page.inner_text("#pk16") == "pk −∞", "meters start empty"
     page.click("#tab1")
     page.wait_for_timeout(80)
     assert take() == [], "nothing may be sent before the app has given its state"
@@ -115,6 +116,7 @@ with sync_playwright() as p:
     assert take() == [{"t": "set", "k": "buffer", "v": 9}, {"t": "load", "name": "Band"}]
     page.evaluate("ftu.midi([{k:'note',n:38,v:100,ch:10},{k:'note',n:60,v:9,ch:1}])")
     page.click("#midi")
+    page.wait_for_selector(".mrow")
     rows = page.inner_text("#mrows")
     assert "Snare" in rows and "C3" in rows
     show(connected=False, released=None)

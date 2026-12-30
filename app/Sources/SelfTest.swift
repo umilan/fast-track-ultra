@@ -91,10 +91,12 @@ final class SelfTest {
         await wait(0.3)
         _ = await js("document.getElementById('midilog').showPopover()")
         var list = MIDIEventList()
-        let p = MIDIEventListInit(&list, ._1_0)
-        var word: UInt32 = 0x2099_2664          // channel 10, note 38, velocity 100
-        _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, p, 0, 1, &word)
-        MIDIReceivedEventList(source, &list)
+        withUnsafeMutablePointer(to: &list) { l in
+            var word: UInt32 = 0x2099_2664      // channel 10, note 38, velocity 100
+            let p = MIDIEventListInit(l, ._1_0)
+            _ = MIDIEventListAdd(l, MemoryLayout<MIDIEventList>.size, p, 0, 1, &word)
+            MIDIReceivedEventList(source, l)
+        }
         await wait(0.5)
         let row = await js("return document.getElementById('mrows').textContent") as? String ?? ""
         check(row.contains("Snare") && row.contains("100"), "a MIDI note shows up in the list (got '\(row)')")
