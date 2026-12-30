@@ -7,7 +7,7 @@
 - Tabs at the top left pick the output pair. Channels and Master belong to the open tab.
 - Top right: Preset, MIDI activity, FTU status, Settings.
 - Settings holds clock, sample rate, USB buffer, always-on meters, theme, high contrast,
-  colored meters,  Mac volume on Out 1/2 and Reset to defaults.
+  colored meters, Mac volume on Out 1/2 and Reset to defaults.
 
 ## Channel, top to bottom
 
