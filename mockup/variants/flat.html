@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTU Mixer mockup</title>
+<meta name="claude:search" content="Clickable mockup of a dark audio mixer app for the Fast Track Ultra interface. Eight input strips and eight DAW strips with an effects send knob above the pan knob, faders, meters, solo, mute and stereo link, plus master and effects panels. Levels are simulated. Also called a mixing console, control panel or audio interface mixer.">
+<style>
+/* ---------- Tokens: change the look here ---------- */
+:root{
+  color-scheme:dark;
+  --bg:#121419; --hover:#1f232b; --active:#2b303a; --well:#000; --pill:#2a2f39; --pill-hover:#363c48;
+  --ink:#f3f4f7; --ink-2:#b4bac6; --line:#343a45; --line-strong:#4d5564;
+  --input:#4fd0de; --daw:#b09aff; --fx:#ffad5c; --mute:#ff6469; --solo:#ffd84d; --ok:#5bd98a; --on-tint:#14161a;
+  --border:1px solid var(--line);
+  --font:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/16px var(--font);font-variant-numeric:tabular-nums;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* Flat layout: one line between main sections only. Inside a section, spacing does the grouping. */
+.app{min-height:100dvh;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap}
+.bar>*{height:48px;padding:0 16px;display:flex;align-items:center;gap:8px}
+nav.bar{border-bottom:var(--border)}
+.bar .push{flex:1;padding:0}
+.id h1{font-size:16px;line-height:16px;font-weight:700}
+.id p{color:var(--ink-2)}
+.id{gap:16px!important}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.off .led{background:var(--mute)}
+.bar>.pill{height:32px;margin:8px 0 8px 8px;padding:0 8px 0 16px;background:var(--pill);border-radius:16px;color:var(--ink-2)}
+.bar>.pill:hover{background:var(--pill-hover)}.bar>.pill:active{background:var(--active)}
+.pill select{height:32px;border-radius:16px;border:0;background:transparent;color:var(--ink);font-weight:600}
+.pill select option{background:var(--pill)}
+.btn{border:0;border-radius:16px;background:var(--pill);font-weight:600;height:32px;padding:0 16px}
+.bar>.btn{height:32px;margin:8px 16px 8px 8px}
+.btn:hover{background:var(--pill-hover)}.sw:hover{background:var(--hover)}
+.btn:active,.sw:active{background:var(--active)}
+.sw{cursor:pointer}
+.sw input{appearance:none;width:16px;height:16px;margin:0;border:1px solid var(--line-strong);display:grid;place-items:center}
+.sw input:checked{background:var(--input);border-color:var(--input)}
+.sw input:checked::after{content:"";width:4px;height:8px;border:solid var(--on-tint);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.bar>.tabs{padding:0;gap:0}
+.tabs button{height:48px;padding:0 16px;border:0;background:transparent;color:var(--ink-2);font-weight:600;white-space:nowrap}
+.tabs button:hover{background:var(--hover);color:var(--ink)}
+.tabs button:active{background:var(--active)}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+.alert{padding:16px;border-bottom:var(--border);color:var(--mute);font-size:14px}
+</style>
+
+<div class="app" id="app">
+  <header class="bar">
+    <div class="id"><span class="led"></span><div><h1>Fast Track Ultra</h1><p id="status"></p></div></div>
+    <span class="push"></span>
+    <label class="pill">Clock <select id="clock"><option value="0">Internal</option><option value="1">S/PDIF</option></select></label>
+    <label class="pill">Rate <select id="rate"><option>44.1 kHz</option><option selected>48.0 kHz</option><option>88.2 kHz</option><option>96.0 kHz</option></select></label>
+    <label class="pill" title="Lower means less delay. Raise it if you hear clicks.">USB buffer <select id="buffer"></select></label>
+    <label class="sw" title="Keep the meters moving when no app is playing"><input type="checkbox" id="always" checked>Always-on meters</label>
+  </header>
+
+  <div class="alert" id="alert" role="status" hidden>
+    <strong>Ultra not found.</strong> Check the USB cable and the 5 V power supply. Your mix is kept and comes back when it reconnects.
+  </div>
+
+  <nav class="bar">
+    <span>Mix for</span>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <span class="push"></span>
+    <label class="sw" title="The Mac's volume keys control outputs 1/2"><input type="checkbox" id="macvol" checked>Mac volume on Out 1/2</label>
+    <label class="pill">Preset <select id="preset"></select></label>
+    <button class="btn" id="reset">Reset to defaults</button>
+  </nav>
+
+<style>
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
+.main>div,.panel{display:flex;flex-direction:column}
+.grow{flex:1}
+.panel{border-bottom:var(--border)}
+.panel h2{font-size:13px;line-height:16px;font-weight:700}
+.head{display:flex;align-items:center;gap:8px;height:40px;padding-left:16px}
+.head p{color:var(--ink-2)}
+.head button{margin:0 16px 0 auto;padding:0 16px!important}
+.mini{height:24px;padding:0 8px;border:0;border-radius:12px;background:var(--pill);color:var(--ink);font-weight:700}
+.mini:hover{background:var(--pill-hover)}
+.mini:active{background:var(--active)}
+.mini[aria-pressed=true]{background:var(--c,var(--mute));color:var(--on-tint)}
+.mini[aria-pressed=true]:hover{filter:brightness(1.1)}
+.mini[aria-pressed=true]:active{filter:brightness(.9)}
+.pairs{flex:1;display:grid;gap:16px;padding:0 8px 8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pair{display:grid;grid-template:minmax(0,1fr) 24px/1fr 1fr;row-gap:4px}
+.pair .link{grid-column:1/-1;--c:var(--t);font-weight:600;margin:0 4px}
+.strip{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px}
+.strip b{color:var(--t);white-space:nowrap}
+.strip[inert]>*{opacity:.4}
+.val{color:var(--ink-2);white-space:nowrap}
+.fxval{color:var(--fx)}
+.sm{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.strip .sm{align-self:stretch;margin:4px 4px 0}
+.peak{border:0;background:none;padding:0;color:var(--ink-2);white-space:nowrap}
+.peak:hover{color:var(--ink)}.peak:active{color:var(--input)}
+.peak.clip{color:var(--mute);font-weight:700}
+.quiet .thumb{opacity:.5}
+.kn,.rd{display:flex;flex-direction:column;align-items:center;gap:4px}
+/* knob */
+.knob{width:var(--k,40px);height:var(--k,40px);touch-action:none;cursor:ns-resize;border-radius:50%;flex:none}
+.knob svg{display:block;width:100%;height:100%}
+.knob circle{fill:none;stroke-width:3}
+.knob .rail{stroke:var(--line-strong)}
+.knob .arc{stroke:var(--kc)}
+.knob .cap{stroke:none}
+.knob line{stroke:var(--ink);stroke-width:2.5}
+.knob:hover .cap{fill:var(--hover)}
+.knob:active .cap{fill:var(--active)}
+/* fader + meter share a 12px inset, so 0 dB lines up */
+.lane{flex:1;display:flex;min-height:104px;width:100%;justify-content:center;gap:4px}
+.scale{position:relative;width:20px;color:var(--ink-2);font-size:11px;line-height:12px}
+.scale span{position:absolute;right:0;transform:translateY(50%);bottom:calc(12px + var(--p)*(100% - 24px))}
+.meter{position:relative;width:8px;margin:12px 0;background:var(--well);overflow:hidden}
+.meter i{position:absolute;inset:0;background:linear-gradient(to top,var(--ok) 0 83%,var(--solo) 83% 96%,var(--mute) 96%);clip-path:inset(calc(100% - var(--v,0)*100%) 0 0 0)}
+.meter u{position:absolute;left:0;right:0;height:2px;background:var(--ink);bottom:calc(var(--h,0)*(100% - 2px))}
+.fader{position:relative;width:32px;touch-action:none;cursor:ns-resize}
+.fader::before{content:"";position:absolute;left:15px;width:2px;top:12px;bottom:12px;background:linear-gradient(to top,var(--fc) calc(var(--p)*100%),var(--line-strong) 0)}
+.thumb{position:absolute;left:4px;width:24px;height:16px;bottom:calc(4px + var(--p)*(100% - 24px));background:var(--ink)}
+.thumb::after{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--on-tint)}
+.fader:hover .thumb{background:#fff}
+.fader:active .thumb{background:var(--fc)}
+.off .main{opacity:.4}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 304px}.side{border-left:var(--border)}
+.kn{flex-direction:row;width:76px}.kn .val>span{display:block}.kn .knob{--k:36px!important}}
+@media(min-width:1280px){.rd{flex-direction:row;gap:8px}}
+@media(max-width:1039px){.lane{min-height:136px}.side{display:grid!important;grid-template-columns:240px minmax(0,1fr)}.side>.panel:first-of-type{border-right:var(--border)}.push{display:none!important}}
+@media(max-width:600px){.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}.side{grid-template-columns:minmax(0,1fr)}.side>.panel:first-of-type{border-right:0}.bar>.tabs{width:100%}.tabs button{padding:0 8px;flex:1 0 auto}.master{min-height:280px}}
+</style>
+
+  <main class="main" id="main">
+    <div>
+      <section class="panel grow">
+        <div class="head"><h2>Hardware inputs</h2><p>heard directly, no delay</p><button class="mini" id="muteIn">Mute all</button></div>
+        <div class="pairs" id="ins"></div>
+      </section>
+      <section class="panel grow">
+        <div class="head"><h2>Software returns</h2><p>sound from the Mac</p><button class="mini" id="muteDaw">Mute all</button></div>
+        <div class="pairs" id="daws"></div>
+      </section>
+    </div>
+    <div class="side">
+<style>
+.master{display:grid;grid-template-columns:96px 1fr;flex:1}
+.mcol{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 16px}
+.mcol .sm,.mcol>.mini{width:64px}
+.mcol>.mini{padding:0}
+.gap{height:8px}
+.progs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 16px}
+.progs .mini{height:24px;padding:0;font-weight:600;--c:var(--fx)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr)}
+.trio>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0}
+.ret{padding:0 16px 16px;display:grid;grid-template-columns:1fr auto;gap:8px}
+.ret input{appearance:none;grid-column:1/-1;width:100%;height:24px;margin:0;background:linear-gradient(var(--line-strong),var(--line-strong)) center/100% 2px no-repeat;cursor:pointer}
+.ret input::-webkit-slider-thumb{appearance:none;width:16px;height:24px;background:var(--fx)}
+.ret input::-moz-range-thumb{border:0;border-radius:0;width:16px;height:24px;background:var(--fx)}
+.ret input:hover{filter:brightness(1.1)}.ret input:active{filter:brightness(.9)}
+#noret{padding:0 16px 16px}
+</style>
+      <section class="panel grow">
+        <div class="head"><h2 id="mtitle">Master Out 1/2</h2></div>
+        <div class="master" id="master"></div>
+      </section>
+      <section class="panel">
+        <div class="head"><h2>Effects</h2></div>
+        <div class="progs" id="progs"></div>
+        <div class="trio" id="trio"></div>
+        <div class="ret" id="ret"><label for="fxret" id="retl"></label><span class="val" id="retv"></span><input type="range" id="fxret" min="0" max="1" step="0.005"></div>
+        <p class="val" id="noret" style="white-space:normal" hidden>The Ultra can send effects only to outputs 1 to 4.</p>
+      </section>
+    </div>
+  </main>
+
+<style>
+.foot{color:var(--ink-2)}.foot>span{height:auto;min-height:48px;flex:1 1 280px!important}
+dialog{border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);padding:0;width:min(360px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(0 0 0/.6)}
+dialog h2{font-size:13px;padding:16px 16px 0}
+dialog input{display:block;width:100%;height:48px;padding:0 16px;font-size:16px;border:0;background:transparent}
+dialog div{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
+dialog .btn{height:32px}
+.go{color:var(--input)}
+.toast{position:fixed;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;height:48px;padding-left:16px;gap:16px;background:var(--ink);color:var(--on-tint);font-weight:600;white-space:nowrap}
+.toast:has([hidden]){padding-right:16px}
+.toast .btn{color:var(--ink);margin-right:8px}
+</style>
+  <footer class="bar foot">
+    <span>Mockup with simulated sound levels. Drag knobs and faders up or down, double-click to reset.</span>
+    <label class="sw"><input type="checkbox" id="conn" checked>Show as connected</label>
+  </footer>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dform"><h2>Save preset</h2><input id="pname" aria-label="Preset name" placeholder="Preset name" maxlength="24" required><div><button class="btn" type="button" id="dcancel">Cancel</button><button class="btn go">Save</button></div></form></dialog>
+<div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button class="btn" id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), OFF=-999;
+/* Same level curve as the real app, so the port behaves the same */
+const T=[[-70,0],[-60,.07],[-40,.25],[-24,.45],[-12,.67],[-6,.83],[0,1]];
+const interp=(v,a,b)=>{for(let i=1;i<T.length;i++)if(v<=T[i][a])return T[i-1][b]+(v-T[i-1][a])/(T[i][a]-T[i-1][a])*(T[i][b]-T[i-1][b]);return T[6][b]};
+const pos=db=>db<=-70?0:db>=0?1:interp(db,0,1), toDb=p=>p<=.001?OFF:p>=1?0:interp(p,1,0);
+const lin=db=>db<=-70?0:10**(db/20), log=g=>g<=1e-6?OFF:20*Math.log10(g);
+const txt=db=>db<-200?'−∞':(Math.abs(db)<.05?'0.0':db.toFixed(1).replace('-','−'));
+const outs=['Out 1/2','Out 3/4','Out 5/6','S/PDIF out'], progs=['Room 1','Room 2','Room 3','Hall 1','Hall 2','Plate','Delay','Echo'];
+const names=[1,2,3,4,5,6].map(n=>'In '+n).concat('S/PDIF L','S/PDIF R',[1,2,3,4,5,6,7,8].map(n=>'DAW '+n));
+
+const strip=(db=OFF,pan=0)=>({db,pan,mute:false,solo:false});
+const mix=p=>({s:names.map((_,i)=>i===8+2*p?strip(0,-1):i===9+2*p?strip(0,1):strip()),l:names.slice(8).map((_,k)=>k===4+p),m:{db:0,bal:0,w:1,L:false,R:false,swap:false}});
+const defaults=()=>({pair:0,mix:[0,1,2,3].map(mix),send:names.map(()=>OFF),prog:0,fx:[100,64,64],ret:[OFF,OFF]});
+const sample=()=>{const d=defaults(),m=d.mix[0];m.s[0]=strip(-6,-.3);m.s[1]=strip(-3,.2);d.send[0]=-18;d.send[1]=-9;d.prog=5;d.ret=[-6,OFF];return d};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let S=sample(), P={'Guitar and vocal':sample()}, back=null, cur='';
+try{const o=JSON.parse(localStorage.getItem('ftu-mock-1'));if(o){S=o.S;P=o.P}}catch(e){}
+const save=()=>{try{localStorage.setItem('ftu-mock-1',JSON.stringify({S,P}))}catch(e){}};
+const M=()=>S.mix[S.pair], linked=i=>M().l[i>>1], both=i=>linked(i)?[i,i^1]:[i];
+
+/* ---------- Knobs and faders ---------- */
+const C={};
+const knobHtml=(id,label,color,size=40)=>`<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${label}" title="${label}. Double-click to reset." style="--kc:${color};--k:${size}px"><svg viewBox="0 0 40 40"><g transform="rotate(135 20 20)"><circle class="rail" cx="20" cy="20" r="17" pathLength="360" stroke-dasharray="270 360"/><circle class="arc" cx="20" cy="20" r="17" pathLength="360"/></g><circle class="cap" cx="20" cy="20" r="12"/><line x1="20" y1="10" x2="20" y2="16"/></svg></div>`;
+const laneHtml=(id,label,color,ms)=>`<div class="lane"><div class="scale" aria-hidden="true">${[0,-6,-12,-24,-40,-60].map(d=>`<span style="--p:${pos(d)}">${Math.abs(d)}</span>`).join('')}</div>${ms.map(m=>`<div class="meter" id="${m}"><i></i><u></u></div>`).join('')}<div class="fader" id="${id}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${label}" title="${label}. Double-click for 0 dB." style="--fc:${color}"><div class="thumb"></div></div></div>`;
+/* get/set work in 0..1 */
+function control(id,o){
+  const el=$(id);C[id]=o;let y0,v0;
+  const put=v=>{o.set(clamp(v,0,1));paint();save()};
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;v0=o.get()});
+  el.addEventListener('pointermove',e=>{if(y0==null)return;put(v0+(y0-e.clientY)/(o.fader?el.clientHeight-24:160)*(e.shiftKey?.2:1))});
+  for(const x of['pointerup','pointercancel'])el.addEventListener(x,()=>{y0=null});
+  el.addEventListener('dblclick',()=>put(o.reset));
+  el.addEventListener('keydown',e=>{const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02,PageUp:.1,PageDown:-.1}[e.key];if(d){e.preventDefault();put(o.get()+d)}else if(e.key==='Home'){e.preventDefault();put(0)}else if(e.key==='End'){e.preventDefault();put(1)}});
+}
+function paintControl(id){
+  const o=C[id],el=$(id),v=o.get();
+  el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',100);el.setAttribute('aria-valuenow',Math.round(v*100));el.setAttribute('aria-valuetext',o.text());
+  if(o.fader)el.style.setProperty('--p',v);
+  else{const a=el.querySelector('.arc'),s=o.bi?Math.min(v,.5):0,n=o.bi?Math.abs(v-.5):v;a.setAttribute('stroke-dasharray',`${n*270} 360`);a.setAttribute('stroke-dashoffset',-s*270);a.style.opacity=n<.004?0:1;el.querySelector('line').setAttribute('transform',`rotate(${v*270-135} 20 20)`)}
+}
+const snap=v=>Math.abs(v-.5)<.02?0:v*2-1;
+const panTxt=p=>Math.abs(p)<.005?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
+
+/* ---------- Build the strips: FX knob, then pan, then fader ---------- */
+const pairHtml=f=>{const t=f<8?'var(--input)':'var(--daw)';return `<div class="pair" id="pair${f}" style="--t:${t}">${[f,f+1].map(i=>`<div class="strip" id="s${i}"><b>${names[i]}</b>
+<div class="kn">${knobHtml('fx'+i,names[i]+' effects send','var(--fx)')}<span class="val">FX <span id="fxv${i}"></span></span></div>
+<div class="kn">${knobHtml('pan'+i,names[i]+' pan',t)}<span class="val">Pan <span id="panv${i}"></span></span></div>
+${laneHtml('fd'+i,names[i]+' level',t,['m'+i])}
+<div class="rd"><span id="dbv${i}"></span><button class="peak" id="pk${i}" title="Highest level so far. Click to reset."></button></div>
+<div class="sm"><button class="mini" id="solo${i}" style="--c:var(--solo)" title="Solo" aria-label="Solo ${names[i]}">S</button><button class="mini" id="mute${i}" title="Mute" aria-label="Mute ${names[i]}">M</button></div></div>`).join('')}<button class="mini link" id="link${f}" title="Link as a stereo pair">Link</button></div>`};
+$('ins').innerHTML=[0,2,4,6].map(pairHtml).join('');
+$('daws').innerHTML=[8,10,12,14].map(pairHtml).join('');
+names.forEach((n,i)=>{
+  control('fx'+i,{get:()=>pos(S.send[i]),set:v=>{S.send[i]=toDb(v)},reset:0,text:()=>txt(S.send[i])+' dB'});
+  control('pan'+i,{bi:1,get:()=>(M().s[i].pan+1)/2,set:v=>{M().s[i].pan=snap(v)},reset:.5,text:()=>panTxt(M().s[i].pan)});
+  control('fd'+i,{fader:1,get:()=>pos(M().s[i].db),set:v=>both(i).forEach(j=>{M().s[j].db=toDb(v)}),reset:1,text:()=>txt(M().s[i].db)+' dB'});
+  for(const k of['solo','mute'])$(k+i).onclick=()=>{const v=!M().s[i][k];both(i).forEach(j=>{M().s[j][k]=v});done()};
+  $('pk'+i).onclick=()=>{peak[i]=OFF};
+});
+for(let f=0;f<16;f+=2)$('link'+f).onclick=()=>{const m=M(),on=m.l[f>>1]=!m.l[f>>1],a=m.s[f],b=m.s[f+1];if(on){a.pan=-1;b.pan=1;b.db=a.db;b.mute=a.mute;b.solo=a.solo}else a.pan=b.pan=0;done()};
+
+/* ---------- Master and effects ---------- */
+$('master').innerHTML=`<div class="mcol">${knobHtml('bal','Balance','var(--ink)',48)}<span>Balance</span><span class="val" id="balv"></span><span class="gap"></span>${knobHtml('wid','Stereo width','var(--ink)',48)}<span>Width</span><span class="val" id="widv"></span><span class="gap"></span><div class="sm"><button class="mini" id="mL" title="Mute left">L</button><button class="mini" id="mR" title="Mute right">R</button></div><button class="mini" id="swap" style="--c:var(--ink)" title="Swap left and right">Swap</button><button class="mini" id="clr" style="--c:var(--solo)" aria-pressed="true">Clear solo</button></div>
+<div class="mcol">${laneHtml('mf','Master level','var(--ink)',['m16','m17'])}<span id="mdb"></span><button class="peak" id="pk16" title="Highest level so far. Click to reset."></button></div>`;
+control('bal',{bi:1,get:()=>(M().m.bal+1)/2,set:v=>{M().m.bal=snap(v)},reset:.5,text:()=>panTxt(M().m.bal)});
+control('wid',{get:()=>M().m.w,set:v=>{M().m.w=v},reset:1,text:()=>Math.round(M().m.w*100)+'%'});
+control('mf',{fader:1,get:()=>pos(M().m.db),set:v=>{M().m.db=toDb(v)},reset:1,text:()=>txt(M().m.db)+' dB'});
+for(const [id,k] of[['mL','L'],['mR','R'],['swap','swap']])$(id).onclick=()=>{M().m[k]=!M().m[k];done()};
+$('clr').onclick=()=>{M().s.forEach(s=>{s.solo=false});done()};
+$('pk16').onclick=()=>{peak[16]=peak[17]=OFF};
+$('progs').innerHTML=progs.map((p,i)=>`<button class="mini" id="prog${i}">${p}</button>`).join('');
+progs.forEach((p,i)=>{$('prog'+i).onclick=()=>{S.prog=i;done()}});
+$('trio').innerHTML=['Volume','Duration','Feedback'].map((n,i)=>`<div>${knobHtml('e'+i,n,'var(--fx)',56)}<span>${n}</span><span class="val" id="ev${i}"></span></div>`).join('');
+[100,64,64].forEach((d,i)=>control('e'+i,{get:()=>S.fx[i]/127,set:v=>{S.fx[i]=Math.round(v*127)},reset:d/127,text:()=>S.fx[i]}));
+$('fxret').oninput=e=>{S.ret[S.pair]=toDb(+e.target.value);done()};
+
+/* ---------- Top bars ---------- */
+$('tabs').innerHTML=outs.map((o,i)=>`<button role="tab" id="tab${i}">${o}</button>`).join('');
+outs.forEach((o,i)=>{$('tab'+i).onclick=()=>{S.pair=i;done()}});
+$('buffer').innerHTML=[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===5?' selected':''}>${n} ms</option>`).join('');
+for(const i of['clock','buffer','conn'])$(i).onchange=()=>paint();
+const group=(id,a,b)=>{$(id).onclick=()=>{const g=M().s.slice(a,b),v=!g.every(s=>s.mute);g.forEach(s=>{s.mute=v});done()}};
+group('muteIn',0,8);group('muteDaw',8,16);
+let timer;
+const toast=(m,u)=>{$('tmsg').textContent=m;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},6000)};
+$('undo').onclick=()=>{if(back)S=back;back=null;$('toast').hidden=true;done()};
+$('reset').onclick=()=>{back=copy(S);S={...defaults(),pair:S.pair};cur='';fillPresets();done();toast('Mix reset to defaults',true)};
+function fillPresets(){
+  const sel=$('preset');sel.textContent='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  add('','None');Object.keys(P).forEach(n=>add('p:'+n,n));add('+','Save as...');
+  if(cur)add('-','Delete “'+cur+'”');
+  sel.value=cur?'p:'+cur:'';
+}
+$('preset').onchange=e=>{const v=e.target.value;
+  if(v==='+'){$('pname').value='';$('dlg').showModal();fillPresets()}
+  else if(v==='-'){delete P[cur];toast('Preset deleted');cur='';fillPresets();save()}
+  else if(v){cur=v.slice(2);back=copy(S);S={...copy(P[cur]),pair:S.pair};fillPresets();done();toast('Loaded “'+cur+'”',true)}
+  else{cur='';fillPresets()}};
+$('dcancel').onclick=()=>$('dlg').close();
+$('dform').onsubmit=e=>{e.preventDefault();const n=$('pname').value.trim();if(!n)return;P[n]=copy(S);cur=n;fillPresets();save();$('dlg').close();toast('Saved “'+n+'”')};
+
+/* ---------- Paint ---------- */
+const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
+function paint(){
+  const m=M(),any=m.s.some(s=>s.solo),on=$('conn').checked,sp=$('clock').value==='1';
+  $('app').classList.toggle('off',!on);$('alert').hidden=on;$('main').inert=!on;
+  $('status').textContent=on?`Connected, ${sp?'following S/PDIF input':'internal clock'}`:'Not connected';
+  $('rate').disabled=sp;
+  Object.keys(C).forEach(paintControl);
+  m.s.forEach((s,i)=>{
+    const el=$('s'+i);el.inert=(i===6||i===7)&&!sp;el.title=el.inert?'Set Clock to S/PDIF to use this input':'';
+    el.classList.toggle('quiet',s.mute||(any&&!s.solo));
+    $('fxv'+i).textContent=S.send[i]<=-70?'off':txt(S.send[i]);$('fxv'+i).parentNode.classList.toggle('fxval',S.send[i]>-70);
+    $('panv'+i).textContent=panTxt(s.pan);$('dbv'+i).textContent=txt(s.db)+' dB';
+    press('solo'+i,s.solo);press('mute'+i,s.mute);
+  });
+  m.l.forEach((v,k)=>{press('link'+2*k,v);$('link'+2*k).textContent=v?'Stereo':'Link';$('pair'+2*k).classList.toggle('on',v)});
+  press('muteIn',m.s.slice(0,8).every(s=>s.mute));press('muteDaw',m.s.slice(8).every(s=>s.mute));
+  outs.forEach((o,i)=>$('tab'+i).setAttribute('aria-selected',i===S.pair));
+  $('mtitle').textContent='Master '+outs[S.pair];
+  $('balv').textContent=panTxt(m.m.bal);$('widv').textContent=Math.round(m.m.w*100)+'%';$('mdb').textContent=txt(m.m.db)+' dB';
+  press('mL',m.m.L);press('mR',m.m.R);press('swap',m.m.swap);$('clr').hidden=!any;
+  progs.forEach((p,i)=>press('prog'+i,i===S.prog));S.fx.forEach((v,i)=>{$('ev'+i).textContent=v});
+  const r=S.pair<2;$('ret').hidden=!r;$('noret').hidden=r;
+  if(r){$('fxret').value=pos(S.ret[S.pair]);$('retl').textContent='Effects to '+outs[S.pair];$('retv').textContent=txt(S.ret[S.pair])+' dB'}
+}
+function done(){paint();save()}
+
+/* ---------- Simulated levels ---------- */
+const src={0:-14,1:-11,8:-8,9:-8.5,10:-26,11:-28}, lv=Array(18).fill(0), hold=Array(18).fill(0), at=Array(18).fill(0), peak=Array(18).fill(OFF);
+function tick(){
+  const now=performance.now(),run=$('conn').checked&&$('always').checked,m=M(),any=m.s.some(s=>s.solo),x=m.m;let L=0,R=0;
+  for(let i=0;i<16;i++){
+    const hit=.55+.45*Math.abs(Math.sin(now/(240+i*17))),g=run&&src[i]!=null?lin(src[i])*hit*(.7+.3*Math.random()):0;
+    lv[i]=Math.max(g,lv[i]*.86);const s=m.s[i],a=lv[i]*lin(s.db)*(s.mute||(any&&!s.solo)?0:1);
+    L+=(a*Math.min(1,1-s.pan))**2;R+=(a*Math.min(1,1+s.pan))**2;
+  }
+  L=Math.sqrt(L);R=Math.sqrt(R);const mid=(L+R)/2;L=mid+(L-mid)*x.w;R=mid+(R-mid)*x.w;if(x.swap)[L,R]=[R,L];
+  const g=lin(x.db);lv[16]=x.L?0:L*g*Math.min(1,1-x.bal);lv[17]=x.R?0:R*g*Math.min(1,1+x.bal);
+  for(let i=0;i<18;i++){
+    if(lv[i]>=hold[i]){hold[i]=lv[i];at[i]=now}else if(now-at[i]>1500)hold[i]=Math.max(lv[i],hold[i]*.9);
+    const d=log(lv[i]);if(d>peak[i])peak[i]=d;
+    const e=$('m'+i).style;e.setProperty('--v',pos(d));e.setProperty('--h',pos(log(hold[i])));
+    if(i<17){const p=i===16?Math.max(peak[16],peak[17]):peak[i],b=$('pk'+i),t='pk '+(p<=-70?'−∞':txt(p));if(b.textContent!==t)b.textContent=t;b.classList.toggle('clip',p>-.1)}
+  }
+}
+fillPresets();paint();tick();setInterval(tick,matchMedia('(prefers-reduced-motion:reduce)').matches?1000:50);
+}
+</script>
+</body>
+</html>

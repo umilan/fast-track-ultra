@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTU Mixer mockup</title>
+<meta name="claude:search" content="Clickable mockup of a dark audio mixer app for the Fast Track Ultra interface. Eight input strips and eight DAW strips with an effects send knob above the pan knob, faders, meters, solo, mute and stereo link, plus master and effects panels. Levels are simulated. Also called a mixing console, control panel or audio interface mixer.">
+<style>
+/* ---------- Original FTU Mixer theme ---------- */
+:root{
+  color-scheme:dark;
+  --bg:linear-gradient(#14171c,#0d0d12) fixed #0d0d12; --menu:#1d2026; --knob:#3b3b3b; --knob-hover:#4a4a4a; --knob-active:#5c5c5c; --solid:#2b2d32; --solid-hover:#383b42; --solid-active:#4a4e57;
+  --card:rgb(255 255 255/.045); --page:#101217; --line:var(--page); --track:rgb(255 255 255/.14);
+  --ctl:rgb(255 255 255/.07); --ctl-hover:rgb(255 255 255/.14); --ctl-active:rgb(255 255 255/.2);
+  --ink:#fff; --ink-2:rgb(255 255 255/.6); --ink-3:rgb(255 255 255/.2); --unlit:rgb(255 255 255/.07); --accent:#2f6fde; --on-tint:#000; --well:rgb(0 0 0/.45);
+  --input:#40c7d9; --daw:#9e7aff; --fx:#ff78c4; --mute:#ff4d52; --solo:#ffd60a; --ok:#30d158;
+  --div:var(--page); --border:2px solid var(--line); --r-card:14px; --r-ctl:6px;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:12px/16px system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{min-height:100dvh;display:flex;flex-direction:column;gap:8px;padding:16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header.bar{align-items:flex-start;height:28px}
+.bar .pill{flex:0 1 auto}
+#preset{width:112px;text-overflow:ellipsis}
+.push{margin-left:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.led{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.off .led{background:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 12px;border-radius:14px;background:var(--ctl);color:var(--ink-2)}
+.pill select{height:28px;border:0;border-radius:14px;background:transparent;color:var(--ink);font-weight:600}
+.pill select option{background:var(--menu)}
+.pill:hover{background:var(--ctl-hover)}.pill:active{background:var(--ctl-active)}
+.btn{height:28px;padding:0 12px;border:0;border-radius:14px;background:var(--ctl);font-weight:500}
+.btn:hover{background:var(--ctl-hover)}.btn:active{background:var(--ctl-active)}
+.sw{display:inline-flex;align-items:center;gap:8px;height:28px;cursor:pointer}
+.sw input{appearance:none;order:1;width:28px;height:16px;margin:0;border-radius:8px;background:var(--ctl-active);position:relative;transition:background .15s}
+.sw input::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:12px;border-radius:6px;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--accent)}
+.sw input:checked::after{transform:translateX(8px)}
+.sw:hover input{filter:brightness(1.2)}.sw:active input{filter:brightness(.9)}
+.gear{width:28px;height:28px;padding:4px;border:0;border-radius:50%;background:var(--ctl);color:var(--ink-2)}
+.gear svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.gear:hover,.app:has(#settings:popover-open) .gear{color:var(--ink)}
+.gear:hover,.app:has(#settings:popover-open) .gear{background:var(--ctl-hover)}.gear:active{background:var(--ctl-active)}
+.midi,.ftu{display:inline-flex;align-items:center;gap:8px}
+.bar>.ftu{height:28px;padding:0 12px;border-radius:14px;background:var(--ctl);color:var(--ink);font:500 12px/16px system-ui,-apple-system,sans-serif;letter-spacing:0;text-transform:none}
+.midi i{width:8px;height:8px;border-radius:50%;background:var(--track)}
+.midi i.on{background:var(--ok)}.mono .midi i.on{background:rgb(255 255 255/.55)}
+#mrows{display:grid;gap:4px;min-height:156px;align-content:start}
+.mrow{display:grid;grid-template-columns:36px 1fr 48px 28px;gap:8px;align-items:center;height:16px;color:var(--ink-2)}
+.mrow b{color:var(--ink);font-weight:600}.mrow span:last-child{text-align:right}
+.mrow u{height:2px;background:linear-gradient(to right,var(--ink) calc(var(--v)*100%),var(--track) 0)}
+.mnote{color:var(--ink-2)}
+.settings{inset:auto;margin:0;width:264px;padding:12px;border:0;border-radius:var(--r-card);background:var(--menu);color:var(--ink);box-shadow:0 8px 24px rgb(0 0 0/.5)}
+.settings:popover-open{display:grid;gap:8px}
+.st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.st p{color:var(--ink-2);padding-right:4px}
+.settings h2{font-size:13px}
+.settings .pill,.settings .sw{justify-content:space-between}
+.settings .sw{padding-left:12px}
+.settings .btn{margin-top:4px}
+/* tabs: the open one joins the panel below. 38 = 28px bar + 8px gap + 2px panel border */
+.tabs{display:flex;gap:2px;margin:0 0 -10px 2px;height:38px;position:relative;z-index:1}
+.tabs button{padding:0 16px 4px;border:0;border-radius:10px 10px 0 0;background:transparent;color:var(--ink-2);font-weight:600;white-space:nowrap}
+.tabs button:hover{background:rgb(255 255 255/.025);color:var(--ink)}
+.tabs button:active{background:var(--card)}
+.tabs button[aria-selected=true]{background:linear-gradient(var(--accent) 0 2px,transparent 0) var(--card);color:var(--ink)}
+.main>div:first-child>.panel:first-child,.main>div:first-child>.panel:first-child .pairs{border-top-left-radius:0}
+.alert{padding:12px 16px;border:1px solid var(--mute);border-radius:var(--r-card);background:var(--card);font-size:13px}
+</style>
+
+<div class="app" id="app">
+  <div class="alert" id="alert" role="status" hidden>
+    <strong>Ultra not found.</strong> Check the USB cable and the 5 V power supply. Your mix is kept and comes back when it reconnects.
+  </div>
+  <header class="bar">
+    <h1 class="sr">Fast Track Ultra mixer</h1>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Mix for output"></div>
+    <span class="push"></span>
+    <label class="pill">Preset <select id="preset"></select></label>
+    <button class="btn midi" id="midi" popovertarget="midilog" title="MIDI in"><i id="mled"></i>MIDI</button>
+    <span class="ftu" id="ftu" role="status"><i class="led"></i>FTU</span>
+    <button class="gear" id="gear" popovertarget="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.5"/><circle cx="10" cy="10" r="5.5"/><path d="M10 4.5V2M10 18v-2.5M4.5 10H2M18 10h-2.5M6.1 6.1 4.3 4.3M15.7 15.7l-1.8-1.8M6.1 13.9l-1.8 1.8M15.7 4.3l-1.8 1.8"/></svg></button>
+  </header>
+
+  <div class="settings" id="midilog" popover aria-label="MIDI in">
+    <div class="st"><h2>MIDI in</h2><p id="mcount"></p></div>
+    <div id="mrows"></div>
+    <p class="mnote">Newest on top. Simulated notes.</p>
+  </div>
+  <div class="settings" id="settings" popover aria-label="Settings">
+    <div class="st"><h2>Settings</h2><p id="status"></p></div>
+    <label class="pill">Clock <select id="clock"><option value="0">Internal</option><option value="1">S/PDIF</option></select></label>
+    <label class="pill">Rate <select id="rate"><option>44.1 kHz</option><option selected>48.0 kHz</option><option>88.2 kHz</option><option>96.0 kHz</option></select></label>
+    <label class="pill" title="Lower means less delay. Raise it if you hear clicks.">USB buffer <select id="buffer"></select></label>
+    <label class="sw" title="Keep the meters moving when no app is playing"><input type="checkbox" id="always" checked>Always-on meters</label>
+    <label class="sw" title="Off: the meters use only greys. Clipping still shows in red."><input type="checkbox" id="color" checked>Colored meters</label>
+    <label class="sw" title="The Mac's volume keys control outputs 1/2"><input type="checkbox" id="macvol" checked>Mac volume on Out 1/2</label>
+    <button class="btn" id="reset">Reset to defaults</button>
+  </div>
+
+
+<style>
+.main{flex:1;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.main>div{display:flex;flex-direction:column;gap:12px}
+.panel{display:flex;flex-direction:column;gap:8px;padding:8px var(--pad) 10px;--pad:12px;background:var(--card);border:var(--border);border-radius:var(--r-card)}
+.grow{flex:1}
+.head{display:flex;align-items:center;gap:8px;min-height:20px;margin-top:2px}
+.head h2{font:700 12px/16px var(--round);color:var(--ink)}
+.head h2{white-space:nowrap}
+/* one button size everywhere: Mute/Solo, Master and Effects */
+.mini{height:24px;padding:0;border:0;border-radius:var(--r-ctl);background:var(--ctl);color:var(--ink-2);font:700 11px/16px var(--round);letter-spacing:.4px;white-space:nowrap}
+.mini:hover{background:var(--ctl-hover);color:var(--ink)}
+.mini:active{background:var(--ctl-active)}
+.mini[aria-pressed=true]{background:var(--c,var(--mute));color:var(--on-tint)}
+.pairs{margin:-8px calc(-1*var(--pad)) -10px;border-radius:12px;overflow:clip;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pair{display:grid;grid-template-columns:1fr 1fr}
+/* link button sits on the divider, between the Mute/Solo stacks of a pair */
+.link{position:absolute;z-index:1;top:50%;right:-4px;transform:translate(50%,-50%);width:24px;height:24px;padding:4px;border:0;border-radius:50%;background:var(--solid);color:var(--ink-2)}
+.link svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.link:hover{background:var(--solid-hover);color:var(--ink)}.link:active{background:var(--solid-active)}
+.link[aria-pressed=true]{background:transparent;color:var(--t)}
+.link[aria-pressed=true]:hover{background:var(--ctl)}.link[aria-pressed=true]:active{background:var(--ctl-active)}
+.strip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 10px;border-left:2px solid var(--div)}
+.pair:first-child .strip:first-child{border-left-color:transparent}
+.pair.on .strip+.strip{border-left-color:transparent} /* linked: no divider */
+.strip b{font:700 12px/16px var(--round);white-space:nowrap}
+.strip b{margin-bottom:4px}
+.fxn{color:var(--ink-2);font-weight:600;white-space:nowrap}
+.strip[inert]>*{opacity:.4}
+.val{color:var(--ink-2);white-space:nowrap;font:11px/14px var(--mono)}
+.mcol .pn{margin:0}
+.wd{display:grid;grid-template-columns:40px auto;column-gap:12px;color:var(--ink-2)}
+.wd .knob{grid-row:1/3}.wd span{align-self:end;min-width:36px}.wd .val{align-self:start}
+.ms{position:relative;align-self:stretch;display:grid;justify-items:center;gap:4px}
+.ms .mini{width:min(64px,100% - 24px)}
+.sm .mini{padding:0 8px;font-size:10px;letter-spacing:.6px;white-space:nowrap}
+.peak{border:0;background:none;padding:0;color:var(--ink-2);white-space:nowrap;font:11px/14px var(--mono)}
+.peak:hover{color:var(--ink)}.peak:active{color:var(--input)}
+.peak.clip{color:var(--mute)}
+.quiet .fader{opacity:.35}
+/* knob */
+.knob{width:var(--k,36px);height:var(--k,36px);touch-action:none;cursor:ns-resize;border-radius:50%;flex:none}
+.knob svg{display:block;width:100%;height:100%;overflow:visible}
+.knob circle{fill:none;stroke-width:var(--sw,2);stroke-linecap:round}
+.knob .rail{stroke:var(--track)}
+.knob .arc{stroke:var(--kc)}
+.knob .cap{fill:var(--knob);stroke:none}
+.knob line{stroke:#fff;stroke-width:2;stroke-linecap:round}
+.knob:hover .cap{fill:var(--knob-hover)}.knob:active .cap{fill:var(--knob-active)}
+/* pan: horizontal, fills from the centre */
+.pn{width:100%;margin:8px 0;padding:0 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pan{--t:var(--ink);position:relative;width:100%;max-width:112px;height:16px;touch-action:none;cursor:ew-resize}
+.pan::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;border-radius:1px;background:var(--track)}
+.pan::after{content:"";position:absolute;left:calc(50% - 1px);top:5px;width:2px;height:6px;border-radius:1px;background:var(--ctl-active)} /* centre mark */
+.pan i{position:absolute;z-index:1;top:7px;height:2px;border-radius:1px;background:var(--t);left:calc(6px + var(--a)*(100% - 12px));width:calc(var(--n)*(100% - 12px))}
+.pan u{position:absolute;z-index:1;top:2px;left:calc(var(--p)*(100% - 12px));width:12px;height:12px;border:2px solid var(--t);border-radius:50%;background:var(--knob)}
+.pan:hover u{background:var(--knob-hover)}
+.pan:active u{background:var(--knob-active)}
+/* fader line and meter start and end together */
+.lane{flex:1;display:flex;min-height:96px;width:100%;justify-content:center;gap:4px}
+.scale{position:relative;width:18px;color:var(--ink-3);font:10px/12px var(--mono)}
+.scale span{position:absolute;left:0;transform:translateY(50%);bottom:calc(12px + var(--p)*(100% - 24px))}
+/* dotted meter: --n dots, each fully lit or dark */
+.meter{position:relative;width:4px;margin:5px 0;background:var(--unlit);-webkit-mask:radial-gradient(circle closest-side,#000 88%,transparent) 0 0/100% calc(100%/var(--n,10));mask:radial-gradient(circle closest-side,#000 88%,transparent) 0 0/100% calc(100%/var(--n,10))}
+.meter i{position:absolute;inset:0;background:linear-gradient(to top,var(--ok) var(--g,67%),var(--solo) var(--g,67%) var(--y,91%),var(--mute) var(--y,91%));clip-path:inset(calc(100% - var(--v,0)*100%) 0 0 0)}
+.meter u{position:absolute;left:0;right:0;height:calc(100%/var(--n,10));background:#fff;bottom:calc(var(--h,0)*100%)}
+/* Colored meters off: dimmed greys only */
+.mono .meter i{background:rgb(255 255 255/.28)}
+.mono .meter u{background:rgb(255 255 255/.55)}
+/* a clipped channel keeps its top dot red until the meter is clicked */
+.meter.clip::after{content:"";position:absolute;inset:0 0 auto;height:calc(100%/var(--n,10));background:var(--mute)}
+.fader{position:relative;width:28px;touch-action:none;cursor:ns-resize}
+.fader::before{content:"";position:absolute;left:13px;width:2px;top:6px;bottom:6px;border-radius:1px;background:linear-gradient(to top,var(--fc) calc(min(6px,var(--p)*9999px) + var(--p)*(100% - 12px)),var(--rest,var(--track)) 0)} /* as long as the dot travels, so it never passes the ends */
+.thumb{position:absolute;left:8px;width:12px;height:12px;bottom:calc(6px + var(--p)*(100% - 24px));border:2px solid var(--fc);border-radius:50%;background:var(--knob)}
+/* hovering anywhere in a channel lights all of it: a strip, a linked pair, or the Master / Effects panel */
+.strip,.side .panel{transition:background .15s}
+.strip:hover,.pair.on:hover .strip{background-color:rgb(255 255 255/.02)}
+.strip:has(.fader:active),.pair.on:has(.fader:active) .strip{background-color:rgb(255 255 255/.035)}
+.side .panel:hover{background-color:rgb(255 255 255/.065)}
+.side .panel:has(.fader:active){background-color:rgb(255 255 255/.08)}
+.strip:hover .fader,.pair.on:hover .fader,.side .panel:hover .fader{--rest:rgb(255 255 255/.4)}
+.strip .fader:active,.side .panel .fader:active{--rest:rgb(255 255 255/.5)}
+.fader:hover .thumb{background:var(--knob-hover)}
+.fader:active .thumb{background:var(--knob-active)}
+/* linked pair: one fader in the middle, a meter on each side */
+.pair .lane{position:relative}
+.pair.on .strip:first-child .fader{position:absolute;top:0;bottom:0;left:calc(100% + 4px);transform:translateX(-50%);z-index:1}
+.pair.on .strip+.strip .fader{display:none}
+.pair.on .scale{position:absolute;top:0;bottom:0;left:calc(50% + 6px)} /* meters sit under the centre of the knobs, numbers on the outside */
+.pair.on .strip:first-child .scale{left:auto;right:calc(50% + 6px)}
+.pair.on .strip:first-child .scale span{left:auto;right:0}
+.off .main{opacity:.5}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:1039px){.tabs button{padding:0 12px 4px}#preset{width:88px}.lane{min-height:136px}.side{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}.master{min-height:280px}}
+@media(max-width:680px){header.bar{height:auto}.tabs{order:9;flex:1 0 100%;margin-left:0}.tabs button{flex:1 0 auto}}
+@media(max-width:600px){.bar .pill{flex:1 1 0}#preset{width:auto;flex:1}.pair:nth-child(odd) .strip:first-child{border-left-color:transparent}.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}.side{grid-template-columns:minmax(0,1fr)}.push{display:none}header.bar{height:auto}.tabs{order:9;flex:1 0 100%;margin-left:0}.tabs button{padding:0 4px 4px;flex:1 0 auto}.master{min-height:280px}}
+</style>
+
+  <main class="main" id="main">
+    <div>
+      <section class="panel grow" aria-label="Hardware inputs">
+        <div class="pairs" id="ins"></div>
+      </section>
+      <section class="panel grow" aria-label="Software returns">
+        <div class="pairs" id="daws"></div>
+      </section>
+    </div>
+    <div class="side">
+<style>
+.master{display:grid;grid-template-columns:148px 1fr;flex:1}
+.mcol:first-child{justify-content:space-evenly}
+.mcol{display:flex;flex-direction:column;align-items:center;gap:4px}
+#mdb,#retv{font:500 11px/14px var(--mono)}
+#swap[aria-pressed=true]{color:#fff!important}
+.progs{padding-top:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.progs .mini{--c:var(--fx)}
+.mb{grid-template-columns:repeat(3,1fr)}
+.mb .mini{--c:var(--mute)}
+.mb #swap{--c:var(--accent)}.mb #clr{--c:var(--solo)}
+.mb .mini:disabled{opacity:.4;cursor:default;background:var(--ctl)}
+.trio{display:flex;flex-direction:column;justify-content:space-evenly}
+.trio>div{display:grid;grid-template-columns:48px auto;justify-content:center;column-gap:12px;color:var(--ink-2)}
+.trio .knob{grid-row:1/3}
+.trio span{align-self:end;min-width:56px}.trio .val{align-self:start}
+#ret .lane{padding-right:16px} /* lines up with the Master fader */
+#noret{align-self:center;color:var(--ink-2)}
+</style>
+      <section class="panel grow">
+        <div class="head"><h2 id="mtitle">Master Out 1/2</h2></div>
+        <div class="master" id="master"></div>
+        <div class="progs mb">
+          <button class="mini" id="mL" title="Mute the left output">MUTE L</button><button class="mini" id="swap" title="Swap left and right">SWAP L-R</button><button class="mini" id="mR" title="Mute the right output">MUTE R</button>
+          <button class="mini" id="muteIn" title="Mute all hardware inputs in this mix">MUTE IN</button><button class="mini" id="muteDaw" title="Mute all sound from the Mac in this mix">MUTE DAW</button><button class="mini" id="clr" title="Turn off every solo in this mix">CLEAR SOLO</button>
+        </div>
+      </section>
+      <section class="panel grow fxp">
+        <div class="head"><h2>Effects</h2></div>
+        <div class="master"><div class="trio" id="trio"></div><div class="mcol" id="ret"></div>
+        <p id="noret" hidden>The Ultra can send effects only to outputs 1 to 4.</p></div>
+        <div class="progs" id="progs"></div>
+      </section>
+    </div>
+  </main>
+
+<style>
+.foot{justify-content:space-between}
+.foot>span:first-child{color:var(--ink-2);flex:1}
+dialog{border:var(--border);border-radius:var(--r-card);background:var(--menu);color:var(--ink);padding:16px;width:min(320px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:grid;gap:12px}
+dialog h2{font-size:13px}
+dialog input{height:32px;padding:0 8px;font-size:16px;border:var(--border);border-radius:var(--r-ctl);background:var(--well)}
+dialog div{display:flex;justify-content:flex-end;gap:8px}
+.go{background:var(--accent)}.go:hover{background:var(--accent);filter:brightness(1.15)}.go:active{filter:brightness(.9)}
+/* looks like the Mac's own tooltips, but updates live while you drag */
+.tip{position:fixed;transform:translateY(-50%);padding:4px 8px;border:1px solid rgb(255 255 255/.16);border-radius:6px;background:#2a2b2e;color:var(--ink);font:400 12px/16px system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.4);white-space:pre;pointer-events:none;z-index:2}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;border:var(--border);border-radius:24px;background:var(--menu);box-shadow:0 4px 16px rgb(0 0 0/.5);font-weight:600;white-space:nowrap}
+</style>
+  <footer class="bar foot">
+    <span>Mockup with simulated sound levels. Drag knobs and faders up or down and pan left or right. Double-click to reset.</span>
+    <label class="sw"><input type="checkbox" id="conn" checked>Show as connected</label>
+  </footer>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dform"><h2>Save preset</h2><input id="pname" aria-label="Preset name" placeholder="Preset name" maxlength="24" required><div><button class="btn" type="button" id="dcancel">Cancel</button><button class="btn go">Save</button></div></form></dialog>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button class="btn" id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), OFF=-999;
+/* Same level curve as the real app, so the port behaves the same */
+const T=[[-70,0],[-60,.07],[-40,.25],[-24,.45],[-12,.67],[-6,.83],[0,1]];
+const interp=(v,a,b)=>{for(let i=1;i<T.length;i++)if(v<=T[i][a])return T[i-1][b]+(v-T[i-1][a])/(T[i][a]-T[i-1][a])*(T[i][b]-T[i-1][b]);return T[6][b]};
+const pos=db=>db<=-70?0:db>=0?1:interp(db,0,1), toDb=p=>p<=.001?OFF:p>=1?0:interp(p,1,0);
+const lin=db=>db<=-70?0:10**(db/20), log=g=>g<=1e-6?OFF:20*Math.log10(g);
+const txt=db=>db<-200?'−∞':(Math.abs(db)<.05?'0.0':db.toFixed(1).replace('-','−'));
+const outs=['Out 1/2','Out 3/4','Out 5/6','S/PDIF out'], progs=['Room 1','Room 2','Room 3','Hall 1','Hall 2','Plate','Delay','Echo'];
+const names=[1,2,3,4,5,6].map(n=>'In '+n).concat('S/PDIF L','S/PDIF R',[1,2,3,4,5,6,7,8].map(n=>'DAW '+n));
+
+const strip=(db=OFF,pan=0)=>({db,pan,mute:false,solo:false});
+const mix=p=>({s:names.map((_,i)=>i===8+2*p?strip(0,-1):i===9+2*p?strip(0,1):strip()),l:names.slice(8).map((_,k)=>k===4+p),m:{db:0,bal:0,w:1,L:false,R:false,swap:false}});
+const defaults=()=>({pair:0,mix:[0,1,2,3].map(mix),send:names.map(()=>OFF),prog:0,fx:[100,64,64],ret:[OFF,OFF]});
+const sample=()=>{const d=defaults(),m=d.mix[0];m.s[0]=strip(-6,-.3);m.s[1]=strip(-3,.2);d.send[0]=-18;d.send[1]=-9;d.prog=5;d.ret=[-6,OFF];return d};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let S=sample(), P={'Guitar and vocal':sample()}, back=null, cur='';
+try{const o=JSON.parse(localStorage.getItem('ftu-mock-1'));if(o){S=o.S;P=o.P}}catch(e){}
+const save=()=>{try{localStorage.setItem('ftu-mock-1',JSON.stringify({S,P}))}catch(e){}};
+const M=()=>S.mix[S.pair], linked=i=>M().l[i>>1], both=i=>linked(i)?[i,i^1]:[i];
+
+/* ---------- Knobs and faders ---------- */
+const C={};
+const knobHtml=(id,label,color,size=40)=>`<div class="knob" id="${id}" role="slider" tabindex="0" aria-label="${label}" title="${label}. Double-click to reset." style="--kc:${color};--k:${size}px;--sw:${80/size}"><svg viewBox="0 0 40 40"><g transform="rotate(135 20 20)"><circle class="rail" cx="20" cy="20" r="17" pathLength="360" stroke-dasharray="270 360"/><circle class="arc" cx="20" cy="20" r="17" pathLength="360"/></g><circle class="cap" cx="20" cy="20" r="13"/><line x1="20" y1="10" x2="20" y2="16"/></svg></div>`;
+const linkHtml=f=>`<button class="link" id="link${f}" aria-label="Link ${names[f]} and ${names[f+1]}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.3-2.3a2.6 2.6 0 0 0-3.7-3.7L8 4.3M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7L8 11.7"/></svg></button>`;
+const laneHtml=(id,label,color,ms)=>`<div class="lane"><div class="fader" id="${id}" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${label}" style="--fc:${color}"><div class="thumb"></div></div>${ms.map(m=>`<div class="meter" id="${m}"><i></i><u></u></div>`).join('')}<div class="scale" aria-hidden="true">${[0,-6,-12,-24,-40,-60].map(d=>`<span style="--p:${pos(d)}">${Math.abs(d)}</span>`).join('')}</div></div>`;
+/* Value bubble: only while a control changes. Keys and double-click hide it after a moment. */
+let tipT;
+/* Right beside the handle: on its left, where there is free space, or on its right at the window's edge */
+function showTip(el,t,brief){const b=el.getBoundingClientRect(),q=$('tip');q.textContent=t;q.hidden=false;const x=b.left-8-q.offsetWidth;
+  q.style.left=(x<4?b.right+8:x)+'px';q.style.top=b.top+b.height/2+'px';clearTimeout(tipT);if(brief)tipT=setTimeout(()=>{q.hidden=true},900)}
+let hot=null;
+const pk=p=>'pk '+(p<=-70?'−∞':txt(p));
+const levelTxt=i=>{const [a,b]=linked(i)?[i&~1,i|1]:[i];return txt(M().s[a].db)+' dB\nPeak '+pk(peak[a]).slice(3)+(b?' | '+pk(peak[b]).slice(3):'')};
+function faderTip(){if(hot!=null)showTip($('fd'+(linked(hot)?hot&~1:hot)).firstChild,levelTxt(hot),false)}
+/* get/set work in 0..1 */
+function control(id,o){
+  const el=$(id);C[id]=o;let x0,y0,v0;
+  const put=v=>{o.set(clamp(v,0,1));paint();save();if(o.tip)showTip(o.fader?el.firstChild:el,o.tip(),y0==null)};
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);x0=e.clientX;y0=e.clientY;v0=o.get()});
+  el.addEventListener('pointermove',e=>{if(y0==null)return;put(v0+(o.h?(e.clientX-x0)/(el.clientWidth-12):(y0-e.clientY)/(o.fader?el.clientHeight-24:160))*(e.shiftKey?.2:1))});
+  for(const x of['pointerup','pointercancel'])el.addEventListener(x,()=>{y0=null;$('tip').hidden=hot==null});
+  el.addEventListener('dblclick',()=>put(o.reset));
+  el.addEventListener('keydown',e=>{const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02,PageUp:.1,PageDown:-.1}[e.key];if(d){e.preventDefault();put(o.get()+d)}else if(e.key==='Home'){e.preventDefault();put(0)}else if(e.key==='End'){e.preventDefault();put(1)}});
+}
+function paintControl(id){
+  const o=C[id],el=$(id),v=o.get();
+  el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',100);el.setAttribute('aria-valuenow',Math.round(v*100));el.setAttribute('aria-valuetext',o.text());
+  if(o.fader)el.style.setProperty('--p',v);
+  else if(o.h){el.style.setProperty('--p',v);el.style.setProperty('--a',Math.min(v,.5));el.style.setProperty('--n',Math.abs(v-.5))}
+  else{const a=el.querySelector('.arc'),s=o.bi?Math.min(v,.5):0,n=o.bi?Math.abs(v-.5):v;a.setAttribute('stroke-dasharray',`${n*270} 360`);a.setAttribute('stroke-dashoffset',-s*270);a.style.opacity=n<.004?0:1;el.querySelector('line').setAttribute('transform',`rotate(${v*270-135} 20 20)`)}
+}
+const snap=v=>Math.abs(v-.5)<.02?0:v*2-1;
+const panTxt=p=>Math.abs(p)<.005?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
+
+/* FX amount as knob position, 0 to 100% */
+const fxPct=i=>Math.round(pos(S.send[i])*100)+'%';
+/* ---------- Build the strips: FX knob, then pan, then fader ---------- */
+const pairHtml=f=>{const t=f<8?'var(--input)':'var(--daw)';return `<div class="pair" id="pair${f}" style="--t:${t}">${[f,f+1].map(i=>`<div class="strip" id="s${i}"><b>${names[i]}</b><span class="fxn" id="fxn${i}"></span>
+${knobHtml('fx'+i,names[i]+' effects send','var(--fx)')}
+${laneHtml('fd'+i,names[i]+' level',t,['m'+i])}
+<div class="pn"><span class="val">Pan <span id="panv${i}"></span></span><div class="pan" id="pan${i}" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="${names[i]} pan" title="${names[i]} pan. Double-click to centre."><i></i><u></u></div></div>
+<div class="ms"><button class="mini" id="mute${i}" aria-label="Mute ${names[i]}">MUTE</button><button class="mini" id="solo${i}" style="--c:var(--solo)" aria-label="Solo ${names[i]}">SOLO</button>${i%2?'':linkHtml(f)}</div></div>`).join('')}</div>`};
+$('ins').innerHTML=[0,2,4,6].map(pairHtml).join('');
+$('daws').innerHTML=[8,10,12,14].map(pairHtml).join('');
+names.forEach((n,i)=>{
+  control('fx'+i,{get:()=>pos(S.send[i]),set:v=>{S.send[i]=toDb(v)},reset:0,text:()=>fxPct(i)});
+  control('pan'+i,{h:1,get:()=>(M().s[i].pan+1)/2,set:v=>{M().s[i].pan=snap(v)},reset:.5,text:()=>panTxt(M().s[i].pan)});
+  control('fd'+i,{fader:1,tip:()=>levelTxt(i),get:()=>pos(M().s[i].db),set:v=>both(i).forEach(j=>{M().s[j].db=toDb(v)}),reset:1,text:()=>txt(M().s[i].db)+' dB'});
+  for(const k of['solo','mute'])$(k+i).onclick=()=>{const v=!M().s[i][k];both(i).forEach(j=>{M().s[j][k]=v});done()};
+  /* level + peak bubble: while hovering the fader or meter, or changing it */
+  const lane=$('fd'+i).parentNode;
+  lane.onpointerenter=()=>{hot=i;faderTip()};
+  lane.onpointerleave=()=>{hot=null;$('tip').hidden=true};
+  $('m'+i).onclick=()=>{peak[i]=OFF};
+});
+for(let f=0;f<16;f+=2)$('link'+f).onclick=()=>{const m=M(),on=m.l[f>>1]=!m.l[f>>1],a=m.s[f],b=m.s[f+1];if(on){a.pan=-1;b.pan=1;b.db=a.db;b.mute=a.mute;b.solo=a.solo}else a.pan=b.pan=0;done()};
+
+/* ---------- Master and effects ---------- */
+$('master').innerHTML=`<div class="mcol"><div class="pn" style="--t:var(--accent)"><span class="val">Balance <span id="balv"></span></span><div class="pan" id="bal" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Balance" title="Balance. Double-click to centre."><i></i><u></u></div></div><div class="wd">${knobHtml('wid','Stereo width','var(--accent)',40)}<span>Width</span><span class="val" id="widv"></span></div></div>
+<div class="mcol">${laneHtml('mf','Master level','var(--accent)',['m16','m17'])}<span id="mdb"></span><button class="peak" id="pk16" title="Highest level so far. Click to reset."></button></div>`;
+control('bal',{h:1,get:()=>(M().m.bal+1)/2,set:v=>{M().m.bal=snap(v)},reset:.5,text:()=>panTxt(M().m.bal)});
+control('wid',{get:()=>M().m.w,set:v=>{M().m.w=v},reset:1,text:()=>Math.round(M().m.w*100)+'%'});
+control('mf',{fader:1,get:()=>pos(M().m.db),set:v=>{M().m.db=toDb(v)},reset:1,text:()=>txt(M().m.db)+' dB'});
+for(const [id,k] of[['mL','L'],['mR','R'],['swap','swap']])$(id).onclick=()=>{M().m[k]=!M().m[k];done()};
+$('clr').onclick=()=>{M().s.forEach(s=>{s.solo=false});done()};
+$('pk16').onclick=()=>{peak[16]=peak[17]=OFF};
+$('progs').innerHTML=progs.map((p,i)=>`<button class="mini" id="prog${i}">${p}</button>`).join('');
+progs.forEach((p,i)=>{$('prog'+i).onclick=()=>{S.prog=i;done()}});
+$('trio').innerHTML=['Volume','Duration','Feedback'].map((n,i)=>`<div>${knobHtml('e'+i,n,'var(--fx)',48)}<span>${n}</span><span class="val" id="ev${i}"></span></div>`).join('');
+[100,64,64].forEach((d,i)=>control('e'+i,{get:()=>S.fx[i]/127,set:v=>{S.fx[i]=Math.round(v*127)},reset:d/127,text:()=>S.fx[i]}));
+$('ret').innerHTML=laneHtml('fr','Effects to this output','var(--fx)',[])+'<span id="retv"></span><span class="val" id="retl"></span>';
+control('fr',{fader:1,get:()=>pos(S.ret[S.pair]??OFF),set:v=>{S.ret[S.pair]=toDb(v)},reset:1,text:()=>txt(S.ret[S.pair]??OFF)+' dB'});
+
+/* ---------- Top bars ---------- */
+$('tabs').innerHTML=outs.map((o,i)=>`<button role="tab" id="tab${i}">${o}</button>`).join('');
+outs.forEach((o,i)=>{$('tab'+i).onclick=()=>{S.pair=i;done()}});
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){S.pair=(S.pair+d)%4;done();$('tab'+S.pair).focus()}};
+$('buffer').innerHTML=[4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${n===5?' selected':''}>${n} ms</option>`).join('');
+try{$('color').checked=localStorage.getItem('ftu-mock-color')!=='0'}catch(e){}
+$('color').onchange=()=>{try{localStorage.setItem('ftu-mock-color',$('color').checked?'1':'0')}catch(e){}paint()};
+/* settings open under the gear, inside the window */
+for(const [btn,pop] of[['gear','settings'],['midi','midilog']])$(pop).addEventListener('toggle',e=>{if(e.newState!=='open')return;const b=$(btn).getBoundingClientRect(),q=$(pop);q.style.top=b.bottom+8+'px';q.style.left=clamp(b.right-q.offsetWidth,8,innerWidth-q.offsetWidth-8)+'px'});
+for(const i of['clock','rate','buffer','conn'])$(i).onchange=()=>paint();
+const group=(id,a,b)=>{$(id).onclick=()=>{const g=M().s.slice(a,b),v=!g.every(s=>s.mute);g.forEach(s=>{s.mute=v});done()}};
+group('muteIn',0,8);group('muteDaw',8,16);
+let timer;
+const toast=(m,u)=>{$('tmsg').textContent=m;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},6000)};
+$('undo').onclick=()=>{if(back)S=back;back=null;$('toast').hidden=true;done()};
+$('reset').onclick=()=>{$('settings').hidePopover();back=copy(S);S={...defaults(),pair:S.pair};cur='';fillPresets();done();toast('Mix reset to defaults',true)};
+function fillPresets(){
+  const sel=$('preset');sel.textContent='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  add('','None');Object.keys(P).forEach(n=>add('p:'+n,n));add('+','Save as...');
+  if(cur)add('-','Delete “'+cur+'”');
+  sel.value=cur?'p:'+cur:'';
+}
+$('preset').onchange=e=>{const v=e.target.value;
+  if(v==='+'){$('pname').value='';$('dlg').showModal();fillPresets()}
+  else if(v==='-'){delete P[cur];toast('Preset deleted');cur='';fillPresets();save()}
+  else if(v){cur=v.slice(2);back=copy(S);S={...copy(P[cur]),pair:S.pair};fillPresets();done();toast('Loaded “'+cur+'”',true)}
+  else{cur='';fillPresets()}};
+$('dcancel').onclick=()=>$('dlg').close();
+$('dform').onsubmit=e=>{e.preventDefault();const n=$('pname').value.trim();if(!n)return;P[n]=copy(S);cur=n;fillPresets();save();$('dlg').close();toast('Saved “'+n+'”')};
+
+/* ---------- Paint ---------- */
+const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
+function paint(){
+  const m=M(),any=m.s.some(s=>s.solo),on=$('conn').checked,sp=$('clock').value==='1';
+  $('app').classList.toggle('off',!on);$('app').classList.toggle('mono',!$('color').checked);$('alert').hidden=on;$('main').inert=!on;
+  $('ftu').title='Fast Track Ultra: '+(on?'connected':'not connected');$('status').textContent=on?(sp?'Following S/PDIF input':'Connected'):'Not connected';
+  $('rate').disabled=sp;
+  Object.keys(C).forEach(paintControl);
+  m.s.forEach((s,i)=>{
+    const el=$('s'+i);el.inert=(i===6||i===7)&&!sp;el.title=el.inert?'In Settings, set Clock to S/PDIF to use this input':'';
+    el.classList.toggle('quiet',s.mute||(any&&!s.solo));
+    $('panv'+i).textContent=panTxt(s.pan);
+    $('fxn'+i).textContent='FX '+fxPct(i);press('solo'+i,s.solo);press('mute'+i,s.mute);
+  });
+  m.l.forEach((v,k)=>{press('link'+2*k,v);$('link'+2*k).title=v?'Unlink':'Link as a stereo pair';$('pair'+2*k).classList.toggle('on',v);$('fd'+2*k).setAttribute('aria-label',names[2*k]+(v?' and '+names[2*k+1]:'')+' level')});
+  press('muteIn',m.s.slice(0,8).every(s=>s.mute));press('muteDaw',m.s.slice(8).every(s=>s.mute));
+  outs.forEach((o,i)=>$('tab'+i).setAttribute('aria-selected',i===S.pair)||($('tab'+i).tabIndex=i===S.pair?0:-1));
+  $('mtitle').textContent='Master '+outs[S.pair].replace(' out','');
+  $('balv').textContent=panTxt(m.m.bal);$('widv').textContent=Math.round(m.m.w*100)+'%';$('mdb').textContent=txt(m.m.db)+' dB';
+  press('mL',m.m.L);press('mR',m.m.R);press('swap',m.m.swap);$('clr').disabled=!any;press('clr',any);
+  progs.forEach((p,i)=>press('prog'+i,i===S.prog));S.fx.forEach((v,i)=>{$('ev'+i).textContent=v});
+  const r=S.pair<2;$('ret').hidden=!r;$('noret').hidden=r;
+  if(r){$('retl').textContent='to '+outs[S.pair];$('retv').textContent=txt(S.ret[S.pair])+' dB'}
+}
+function done(){paint();save()}
+
+/* ---------- Simulated levels ---------- */
+const src={0:-14,1:-11,8:-8,9:-8.5,10:-26,11:-28}, lv=Array(18).fill(0), hold=Array(18).fill(0), at=Array(18).fill(0), peak=Array(18).fill(OFF);
+const dots=Array(18).fill(10), high=Array(18).fill(90);
+/* level position -> share of the meter; the meter is as long as the fader line, 7px past its lowest and highest mark; the top dot means clipping */
+const share=(i,p)=>p<=0?0:p>=1?1:(7+p*(high[i]-14))/high[i];
+const size=new ResizeObserver(es=>es.forEach(({target:t})=>{const i=+t.id.slice(1),n=Math.max(6,Math.round(t.clientHeight/6));dots[i]=n;high[i]=t.clientHeight||90;t.style.setProperty('--n',n);t.style.setProperty('--g',Math.round(share(i,pos(-12))*n)/n*100+'%');t.style.setProperty('--y',Math.min(n-1,Math.round(share(i,pos(-3))*n))/n*100+'%')}));
+for(let i=0;i<18;i++)size.observe($('m'+i));
+function tick(){
+  faderTip();
+  const now=performance.now(),run=$('conn').checked&&$('always').checked,m=M(),any=m.s.some(s=>s.solo),x=m.m;let L=0,R=0;
+  for(let i=0;i<16;i++){
+    const hit=.55+.45*Math.abs(Math.sin(now/(240+i*17))),g=run&&src[i]!=null?lin(src[i])*hit*(.7+.3*Math.random()):0;
+    lv[i]=Math.max(g,lv[i]*.86);const s=m.s[i],a=lv[i]*lin(s.db)*(s.mute||(any&&!s.solo)?0:1);
+    L+=(a*Math.min(1,1-s.pan))**2;R+=(a*Math.min(1,1+s.pan))**2;
+  }
+  L=Math.sqrt(L);R=Math.sqrt(R);const mid=(L+R)/2;L=mid+(L-mid)*x.w;R=mid+(R-mid)*x.w;if(x.swap)[L,R]=[R,L];
+  const g=lin(x.db);lv[16]=x.L?0:L*g*Math.min(1,1-x.bal);lv[17]=x.R?0:R*g*Math.min(1,1+x.bal);
+  for(let i=0;i<18;i++){
+    if(lv[i]>=hold[i]){hold[i]=lv[i];at[i]=now}else if(now-at[i]>1500)hold[i]=Math.max(lv[i],hold[i]*.9);
+    const d=log(lv[i]);if(d>peak[i])peak[i]=d;
+    const e=$('m'+i),n=dots[i],k=Math.ceil(share(i,pos(d))*n),h=Math.ceil(share(i,pos(log(hold[i])))*n);e.style.setProperty('--v',k/n);e.style.setProperty('--h',(h-1)/n);e.lastChild.hidden=h<1;
+    e.classList.toggle('clip',peak[i]>-.1);
+    if(i===17){const p=Math.max(peak[16],peak[17]),b=$('pk16'),t=pk(p);if(b.textContent!==t)b.textContent=t;b.classList.toggle('clip',p>-.1)}
+  }
+}
+/* ---------- Simulated MIDI in: a drum pattern, as from pads on the MIDI socket ---------- */
+const drum={36:['C1','Kick'],38:['D1','Snare'],42:['F♯1','Hi-hat'],49:['C♯2','Crash']}, beat=[[36,42],[42],[38,42],[42],[36,42],[36],[38,42],[42]], notes=[];
+let step=0,ledT;
+function midi(){
+  if(!$('conn').checked)return;
+  for(const n of beat[step++%8])notes.unshift([n,60+Math.round(Math.random()*67)]);
+  if(step%32===0)notes.unshift([49,120]);
+  notes.length=Math.min(notes.length,8);
+  $('mled').classList.add('on');clearTimeout(ledT);ledT=setTimeout(()=>$('mled').classList.remove('on'),90);
+  if($('midilog').matches(':popover-open'))$('mrows').innerHTML=notes.map(([n,v])=>`<div class="mrow"><b>${drum[n][0]}</b><span>${drum[n][1]}</span><u style="--v:${v/127}"></u><span>${v}</span></div>`).join('');
+  $('mcount').textContent='Channel 10';
+}
+setInterval(midi,300);
+fillPresets();paint();tick();setInterval(tick,matchMedia('(prefers-reduced-motion:reduce)').matches?1000:50);
+}
+</script>
+</body>
+</html>
