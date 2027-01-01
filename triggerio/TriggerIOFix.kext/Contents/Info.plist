@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.umilan.TriggerIOFix</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Trigger IO Fix</string>
+	<key>CFBundlePackageType</key>
+	<string>KEXT</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>IOKitPersonalities</key>
+	<dict>
+		<key>Alesis Trigger IO descriptor override</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>com.apple.driver.AppleUSBHostMergeProperties</string>
+			<key>IOClass</key>
+			<string>AppleUSBHostMergeProperties</string>
+			<key>IOProviderClass</key>
+			<string>IOUSBHostDevice</string>
+			<key>IOProviderMergeProperties</key>
+			<dict>
+				<key>kUSBDescriptorOverride</key>
+				<dict>
+					<key>descriptor</key>
+					<data>
+					CQJSAAIBAKCCCQQAAAABAQAACSQBAAEJAAEB
+					CQQBAAIBAwADByQBAAEuAAYkAgEBBAkkAwEC
+					AQEBBQcFgQIIAAAFJQEBAgcFAQIIAAAFJQEB
+					AQ==
+					</data>
+					<key>index</key>
+					<integer>0</integer>
+					<key>languageID</key>
+					<integer>0</integer>
+				</dict>
+			</dict>
+			<key>idProduct</key>
+			<integer>33</integer>
+			<key>idVendor</key>
+			<integer>5042</integer>
+		</dict>
+	</dict>
+	<key>OSBundleLibraries</key>
+	<dict>
+		<key>com.apple.driver.AppleUSBHostMergeProperties</key>
+		<string>1.0</string>
+	</dict>
+	<key>OSBundleRequired</key>
+	<string>Root</string>
+</dict>
+</plist>
