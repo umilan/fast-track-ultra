@@ -28,7 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model = MixerModel()
         bridge = WebBridge(model: model)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                          // macOS shrinks titled windows to the screen, and build machines have small ones
+                          styleMask: selfTest ? .borderless : [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "UltraMix"
         window.titlebarAppearsTransparent = true
         let match: (Look?) -> Void = { [weak window = self.window] look in

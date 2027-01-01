@@ -39,8 +39,9 @@ final class SelfTest {
         let text = await js("return document.getElementById('status').textContent") as? String
         check(text == "Not connected", "without hardware the status is 'Not connected' (got \(text ?? "nil"))")
         check(model.mixes.allSatisfy { $0 == Mix() }, "opening the page changes nothing in the mixer")
-        let fits = await js("return document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth") as? Bool
-        check(fits == true, "the mixer fits the default window")
+        let size = await js("const d=document.documentElement;return [innerWidth,innerHeight,d.scrollWidth,d.scrollHeight].join(' ')") as? String ?? ""
+        let n = size.split(separator: " ").compactMap { Int($0) }
+        check(n.count == 4 && n[2] <= n[0] && n[3] <= n[1], "the mixer fits the default window (window and page: \(size))")
 
         // Page to model
         _ = await js("document.getElementById('mute0').click();const k=(i,key)=>document.getElementById(i).dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));k('fd1','End');k('fx1','End');document.getElementById('link2').click();document.getElementById('prog5').click()")
@@ -117,7 +118,7 @@ final class SelfTest {
         _ = await js("ftu.state({ui:\(uiJSON()),connected:true,released:0,clock:0,locked:false,rate:48000,buffer:5,always:true,macvol:true,presets:['Self-test'],preset:null,edited:false,force:true});ftu.meters([.3,.4,0,0,0,0,0,0,.5,.45,0,0,0,0,0,0,.5,.45])")
         await wait(0.3)
         let image: NSImage? = await withCheckedContinuation { c in
-            app.bridge.web.takeSnapshot(with: nil) { i, _ in nonisolated(unsafe) let v = i; c.resume(returning: v) }
+            app.bridge.web.takeSnapshot(with: nil) { i, _ in c.resume(returning: i) }
         }
         if let t = image?.tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) {
             try? png.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
