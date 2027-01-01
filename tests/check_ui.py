@@ -141,6 +141,12 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     page.select_option("#preset", "p:Band")
     assert take() == [{"t": "set", "k": "buffer", "v": 9}, {"t": "load", "name": "Band"}]
+    page.evaluate("ftu.meters([...Array(16).fill(0),.5,1])")
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.wait_for_timeout(100)
+    off = page.evaluate("(()=>{const s=document.getElementById('m16'),v=s.style.getPropertyValue('--v')*s.style.getPropertyValue('--n');return Math.abs(v-Math.round(v))})()")
+    assert off < 1e-6, "the lit part must end between two dots after a resize"
+    page.set_viewport_size({"width": 1280, "height": 820})
     page.evaluate("ftu.midi([{k:'note',n:38,v:100,ch:10},{k:'note',n:60,v:9,ch:1}])")
     page.click("#midi")
     page.wait_for_selector(".mrow")
