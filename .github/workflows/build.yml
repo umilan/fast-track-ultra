@@ -29,6 +29,15 @@ jobs:
       - name: Self-test
         run: FTU_PRESET_DIR="$(mktemp -d)/Presets" "build/UltraMix (M-Audio Fast Track Ultra Mix).app/Contents/MacOS/UltraMix" --selftest "$PWD/build/window.png"
         timeout-minutes: 3
+      - name: Trigger I/O driver
+        if: always()
+        run: |
+          triggerio/build.sh
+          triggerio/build.sh --install
+          sleep 4
+          cat ~/Library/Logs/TriggerIO.log
+          grep -q "Waiting for the Trigger I/O" ~/Library/Logs/TriggerIO.log
+          triggerio/build.sh --uninstall
       - name: Show the window in the log
         if: always() && matrix.os == 'macos-26'
         run: |
