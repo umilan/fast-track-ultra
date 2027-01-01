@@ -48,6 +48,7 @@ app, Safari > Develop shows the page's inspector.
 |---|---|
 | `ui/` | The interface |
 | `app/` | The Mac app. `app/core` and part of `app/Sources` come from open-ftu |
+| `triggerio/` | Separate: experimental USB fix for the Alesis Trigger I/O |
 | `docs/` | Design, hardware notes, roadmap, an earlier flat design |
 | `tests/check_ui.py` | Browser checks for the interface |
 
