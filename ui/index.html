@@ -223,7 +223,7 @@ header.bar{align-items:flex-start;height:28px}
 .scale{position:relative;width:18px;color:var(--ink-3);font:10px/12px var(--mono)}
 .scale span{position:absolute;left:0;transform:translateY(50%);bottom:calc(12px + var(--p)*(100% - 24px))}
 /* dotted meter: --n dots, each fully lit or dark */
-.meter{position:relative;width:4px;margin:5px 0;background:var(--unlit);-webkit-mask:radial-gradient(circle closest-side,#000 88%,transparent) 0 0/100% calc(100%/var(--n,10));mask:radial-gradient(circle closest-side,#000 88%,transparent) 0 0/100% calc(100%/var(--n,10))}
+.meter{position:relative;width:4px;margin:5px 0;background:var(--unlit);-webkit-mask:var(--dots) 0 0/100% 100% no-repeat;mask:var(--dots) 0 0/100% 100% no-repeat}
 .meter i{position:absolute;inset:0;background:linear-gradient(to top,var(--ok) var(--g,67%),var(--warn) var(--g,67%) var(--y,91%),var(--mute) var(--y,91%));clip-path:inset(calc(100% - var(--v,0)*100%) 0 0 0)}
 .meter u{position:absolute;left:0;right:0;height:calc(100%/var(--n,10));background:var(--ink);bottom:calc(var(--h,0)*100%)}
 /* Colored meters off: dimmed greys only */
@@ -547,7 +547,9 @@ const src={0:-14,1:-11,8:-8,9:-8.5,10:-26,11:-28}, lv=Array(18).fill(0), hold=Ar
 const dots=Array(18).fill(10), high=Array(18).fill(90);
 /* level position -> share of the meter; the meter is as long as the fader line, 7px past its lowest and highest mark; the top dot means clipping */
 const share=(i,p)=>p<=0?0:p>=1?1:(7+p*(high[i]-14))/high[i];
-const size=new ResizeObserver(es=>es.forEach(({target:t})=>{const i=+t.id.slice(1),n=Math.max(6,Math.round(t.clientHeight/6));dots[i]=n;high[i]=t.clientHeight||90;t.style.setProperty('--n',n);t.style.setProperty('--g',Math.round(share(i,pos(-12))*n)/n*100+'%');t.style.setProperty('--y',Math.min(n-1,Math.round(share(i,pos(-3))*n))/n*100+'%')}));
+/* The dots as a picture with exact positions. Safari rounds repeated backgrounds to whole pixels, so those drift. */
+const dotMask=(n,h)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="${h}" viewBox="0 0 4 ${h}" preserveAspectRatio="none">${Array.from({length:n},(_,k)=>`<circle cx="2" cy="${((k+.5)*h/n).toFixed(3)}" r="1.9"/>`).join('')}</svg>`)}")`;
+const size=new ResizeObserver(es=>es.forEach(({target:t})=>{const i=+t.id.slice(1),n=Math.max(6,Math.round(t.clientHeight/6));dots[i]=n;high[i]=t.clientHeight||90;t.style.setProperty('--n',n);t.style.setProperty('--dots',dotMask(n,t.clientHeight));t.style.setProperty('--g',Math.round(share(i,pos(-12))*n)/n*100+'%');t.style.setProperty('--y',Math.min(n-1,Math.round(share(i,pos(-3))*n))/n*100+'%')}));
 for(let i=0;i<18;i++)size.observe($('m'+i));
 function tick(){
   const now=performance.now(),run=$('conn').checked&&$('always').checked,m=M(),any=m.s.some(s=>s.solo),x=m.m;let L=0,R=0;

@@ -6,7 +6,8 @@ A mixer app for the M-Audio Fast Track Ultra on modern Macs. It works with
 [open-ftu](https://github.com/altucor/open-ftu), a free driver by altucor, and can be used in place
 of its FTU Mixer app.
 
-**Status:** version 0.3.0. Not yet compiled or tested with the interface connected.
+**Status:** version 0.3.1. Builds and passes its self-test on macOS 15 and 26. Not yet tested with the
+interface connected.
 
 ## Build and run
 
