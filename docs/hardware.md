@@ -23,6 +23,18 @@ macOS 27, open-ftu. Sound works.
   64 bytes in one transfer, until it is power cycled. Reported by vjustov's project.
 - An iPhone cannot use the interface for sound. An M-series iPad would need a new driver.
 
+## Alesis Trigger I/O
+
+Use its 5-pin MIDI OUT into the Fast Track Ultra's MIDI IN. Its USB port does not work on macOS 27.
+
+- It is a standard USB MIDI device (`13b2:0021`), but declares a packet size of 4 bytes for its bulk
+  endpoints (`07 05 81 02 04 00 00`). USB allows only 8, 16, 32 or 64 at this speed.
+- macOS appears to reject those endpoints, so no normal program can read them. A test driver found the
+  device but got no usable endpoint (`0xe00002f0`). It is in the history of this branch, commit `40dbf10`.
+- A codeless kext can correct a USB description, but needs System Integrity Protection off. A DriverKit
+  version needs a paid Apple developer account and Apple's permission. See
+  [dm2usbmididriver](https://github.com/omakayd/dm2usbmididriver), which fixes a similar fault.
+
 ## Sources
 
 - open-ftu, commit `864e426adfe5eb7c1f7ed2c3fdc0cd6bbdb90f23`
