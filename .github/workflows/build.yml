@@ -11,10 +11,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   app:
-    runs-on: macos-15
+    # Several kinds of Mac, because GitHub sometimes has none free of one kind
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Build
         run: |
@@ -29,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: UltraMix
+          name: UltraMix-${{ matrix.os }}
           path: |
             build/*.zip
             build/window.png
@@ -37,6 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pip install playwright && playwright install --with-deps chromium
       - run: python3 tests/check_ui.py
