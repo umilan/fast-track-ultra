@@ -110,6 +110,22 @@ final class SelfTest {
         let row = await js("return document.getElementById('mrows').textContent") as? String ?? ""
         check(row.contains("Snare") && row.contains("100"), "a MIDI note shows up in the list (got '\(row)')")
         _ = await js("document.getElementById('midilog').hidePopover()")
+
+        // Map the Master fader, then move it from outside
+        func cc(_ value: UInt32) {
+            var list = MIDIEventList(), word = 0x20B0_0700 | value      // channel 1, controller 7
+            let p = MIDIEventListInit(&list, ._1_0)
+            _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, p, 0, 1, &word)
+            MIDIReceivedEventList(source, &list)
+        }
+        _ = await js("document.getElementById('mapstart').click();document.querySelector('.spot[data-id=mf]').click()")
+        cc(127)
+        await wait(0.5)
+        check(MidiMap.saved?.items == ["mf": "cc:7:1"], "a mapping is learned and saved (got \(String(describing: MidiMap.saved?.items)))")
+        _ = await js("document.getElementById('mapdone').click();document.getElementById('conn').checked=true")
+        cc(0)
+        await wait(0.5)
+        check(app.model.mix.master.db == -.infinity, "a mapped controller moves the Master fader (got \(app.model.mix.master.db))")
         MIDIClientDispose(client)
     }
 

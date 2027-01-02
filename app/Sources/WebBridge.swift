@@ -69,6 +69,17 @@ struct Look: Codable, Equatable {
     }
 }
 
+/// Which MIDI message moves which control. The page owns this; the app remembers it.
+struct MidiMap: Codable, Equatable {
+    var soft: Bool                  // wait until a knob reaches the value on screen
+    var items: [String: String]     // control id: message, such as "cc:7:1"
+
+    static var saved: MidiMap? {
+        store.data(forKey: "midiMap").flatMap { try? JSONDecoder().decode(MidiMap.self, from: $0) }
+    }
+    func save() { store.set(try? JSONEncoder().encode(self), forKey: "midiMap") }
+}
+
 /// Everything the page shows apart from meters and MIDI.
 private struct PageState: Encodable, Equatable {
     var ui: UIMixer
@@ -117,14 +128,14 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     init(model: MixerModel) {
         self.model = model
-        midi = MidiIn(match: selfTest ? "UltraMix self-test" : "Fast Track")
+        midi = MidiIn(match: selfTest ? "UltraMix self-test" : "")       // every input, so any controller works
         let cfg = WKWebViewConfiguration()
         web = MixerWebView(frame: .zero, configuration: cfg)
         super.init()
         cfg.userContentController.add(self, name: "ftu")
         web.navigationDelegate = self
         web.underPageBackgroundColor = Look.saved?.background ?? pageColor
-        giveLookToPage()
+        giveSettingsToPage()
         web.isInspectable = true            // Safari > Develop: try out CSS on the running app
         web.allowsMagnification = false
 
@@ -140,19 +151,23 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     }
 
-    /// The page reads this before it draws, so it never opens in the wrong theme.
-    private func giveLookToPage() {
+    /// The page reads these before it draws, so it never opens in the wrong theme.
+    private func giveSettingsToPage() {
         let scripts = web.configuration.userContentController
         scripts.removeAllUserScripts()
-        guard let l = Look.saved, let d = try? JSONEncoder().encode(l) else { return }
-        scripts.addUserScript(WKUserScript(source: "window.ftuLook=\(String(decoding: d, as: UTF8.self))",
-                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        func give<T: Encodable>(_ name: String, _ value: T?) {
+            guard let value, let d = try? JSONEncoder().encode(value) else { return }
+            scripts.addUserScript(WKUserScript(source: "window.\(name)=\(String(decoding: d, as: UTF8.self))",
+                                               injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        give("ftuLook", Look.saved)
+        give("ftuMap", MidiMap.saved)
     }
 
     private func take(_ look: Look?) {
         guard let look else { return }
         look.save()
-        giveLookToPage()
+        giveSettingsToPage()
         web.underPageBackgroundColor = look.background
         onLook?(look)
     }
@@ -194,7 +209,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     // MARK: page -> app
 
-    private struct Message: Decodable { let t: String; let ui: UIMixer?; let k: String?; let v: Double?; let name: String?; let look: Look? }
+    private struct Message: Decodable { let t: String; let ui: UIMixer?; let k: String?; let v: Double?; let name: String?; let look: Look?; let map: MidiMap? }
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let text = message.body as? String,
@@ -207,6 +222,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             sendState(force: true)
             midi.rescan()
         case "look": take(m.look)
+        case "map": m.map?.save(); giveSettingsToPage()
         case "ui":
             guard let u = m.ui else { return }
             model.apply(u)

@@ -20,6 +20,19 @@ Name, FX amount in %, FX knob, volume fader and meter, pan, MUTE, SOLO.
 - The level and peak show in a tooltip beside the fader, on hover or while dragging.
 - Hovering anywhere in a channel lights the whole channel softly.
 
+## MIDI control
+
+- The MIDI button opens the list of incoming messages and, below it, **Map controls**.
+- In mapping mode every control that can be mapped gets a dashed outline. Click one, then move a knob
+  or press a button on the controller. Mapped controls show their message, such as CC 7.
+- Mappable: all knobs, faders and pans, MUTE, SOLO, links, everything in Master, the effect types, the
+  output tabs, and presets. Preset opens a list: previous, next, or one certain preset.
+- Knobs and faders take control changes or pitch bend. Buttons take notes, control changes or program changes.
+- One message moves one control. Mappings act on the open output, like the mouse.
+- Prevent jumps, on by default: a knob takes over once it reaches the value on screen.
+- All MIDI inputs are heard, and the channel matters. Endless knobs that send relative steps don't
+  work. Buttons must send on press, not alternate between on and off.
+
 ## Colours
 
 | Colour | Meaning |

@@ -22,9 +22,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var model: MixerModel!
     private(set) var bridge: WebBridge!
     private(set) var window: NSWindow!
+    private var awake: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         if selfTest { store.removePersistentDomain(forName: "io.github.umilan.ultra-mixer.selftest") }
+        // Without this macOS slows the app down behind other windows, and MIDI control would lag
+        awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "MIDI control")
         model = MixerModel()
         bridge = WebBridge(model: model)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),

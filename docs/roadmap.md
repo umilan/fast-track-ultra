@@ -8,6 +8,10 @@
 - Undo after a reset or loading a preset
 - One shared fader for linked channels
 
+## Done in 0.4.0
+
+- MIDI mapping for all mixer controls and presets
+
 ## To test with the interface
 
 - Every fader, pan, mute, solo, link and output tab
@@ -15,6 +19,8 @@
 - Meters, with and without always-on
 - Unplugging and reconnecting while sound plays
 - MIDI through the interface's MIDI socket
+
+- MIDI control with a real controller, also while a music app covers the window
 
 ## Ideas
 

@@ -1,4 +1,4 @@
-// Listens to the interface's MIDI input through CoreMIDI. Several apps can listen to the same input,
+// Listens to MIDI inputs through CoreMIDI: the interface's own and any controller. Several apps can listen to the same input,
 // so this never takes notes away from a music app.
 import CoreMIDI
 import Foundation
@@ -24,7 +24,7 @@ final class MidiIn: @unchecked Sendable {
     private var pending: [MidiEvent] = []
     private var flushScheduled = false
 
-    /// `match`: listen to every source whose name contains this.
+    /// `match`: listen to every source whose name contains this. Empty means all.
     init(match: String) { self.match = match }
 
     /// False if macOS's MIDI service isn't available.
@@ -46,7 +46,7 @@ final class MidiIn: @unchecked Sendable {
         var found = Set<MIDIEndpointRef>()
         for i in 0..<MIDIGetNumberOfSources() {
             let src = MIDIGetSource(i)
-            guard src != 0, name(src).localizedCaseInsensitiveContains(match) else { continue }
+            guard src != 0, match.isEmpty || name(src).localizedCaseInsensitiveContains(match) else { continue }
             found.insert(src)
             if !sources.contains(src) { MIDIPortConnectSource(port, src, nil) }
         }

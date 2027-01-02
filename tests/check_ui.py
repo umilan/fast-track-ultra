@@ -103,6 +103,23 @@ with sync_playwright() as p:
     page.emulate_media(color_scheme="dark")
     page.wait_for_function("document.documentElement.dataset.mode==='dark'")
 
+    # MIDI mapping in the demo, which plays the controller: map, undo removing, remember
+    page = browser.new_page(viewport={"width": 1280, "height": 820})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(PAGE)
+    page.click("#midi")
+    page.click("#mapstart")
+    page.click(".spot[data-id=fd0]")
+    page.wait_for_selector(".spot[data-id=fd0].mapped")
+    page.click("#mapdone")
+    page.reload()
+    page.click("#midi")
+    assert page.inner_text("#mapcount") == "1 mapped"
+    page.click("#mapclear")
+    assert page.inner_text("#mapcount") == "Nothing mapped yet"
+    page.click("#undo")
+    assert page.inner_text("#mapcount") == "1 mapped"
+
     # The page inside the app: a stand-in for the Swift side records what the page sends
     page = browser.new_page(viewport={"width": 1280, "height": 820})
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -157,6 +174,93 @@ with sync_playwright() as p:
     page.select_option("#theme", "light")
     assert take() == [{"t": "look", "look": {**look, "theme": "light", "bg": "#eceef2"}}]
     page.keyboard.press("Escape")
+
+    # MIDI control inside the app
+    midi = lambda k, n, v, ch=1: page.evaluate("e=>ftu.midi([e])", {"k": k, "n": n, "v": v, "ch": ch})
+    pressed = lambda s: page.get_attribute(s, "aria-pressed") == "true"
+    show(presets=["Band", "Solo <b>"], preset=None)
+    page.click("#midi")
+    page.click("#mapstart")
+    ids = page.evaluate("[...document.querySelectorAll('#map .spot[data-id]')].map(b=>b.dataset.id)")
+    assert len(ids) == 16 * 5 + 8 + 7 + 6 + 8 + 4 and len(set(ids)) == len(ids), len(ids)
+    assert page.evaluate("document.documentElement.scrollHeight") <= 820, "mapping mode must fit too"
+
+    def learn(target, *message):
+        page.click(f".spot[data-id={target}]")
+        midi(*message)
+        assert page.locator(f".spot[data-id={target}].mapped").count() == 1, target
+
+    learn("fd8", "cc", 7, 90)
+    learn("pan8", "bend", 0, 64)
+    learn("mute8", "note", 36, 100, 10)
+    learn("solo8", "cc", 20, 127)
+    learn("swap", "cc", 21, 127)
+    learn("prog6", "pc", 3, 0)
+    learn("tab1", "note", 40, 100)
+    page.click(".spot[data-id=mf]")
+    midi("press", 0, 50)
+    midi("note", 50, 100)
+    assert "Move a knob" in page.inner_text("#maphint"), "a pad can't move a fader"
+    midi("cc", 7, 91)
+    assert page.locator(".spot[data-id=fd8].mapped").count() == 0, "one message moves one control"
+    learn("fd8", "cc", 7, 5)
+    page.click("#pspot")
+    page.click(".prow[data-id=next]")
+    midi("note", 41, 100)
+    page.click(".prow >> text=Solo <b>")
+    midi("pc", 9, 0)
+    page.keyboard.press("Escape")
+    page.click(".spot[data-id=mf]")
+    midi("cc", 8, 1)
+    page.click(".spot[data-id=mf]")
+    page.click("#mapdel")
+    page.keyboard.press("Escape")
+    assert not page.is_visible("#mapbar") and page.evaluate("!document.getElementById('main').inert")
+    saved = [m for m in take() if m["t"] == "map"][-1]["map"]
+    assert saved == {"soft": True, "items": {"fd8": "cc:7:1", "pan8": "bend:0:1", "mute8": "note:36:10", "solo8": "cc:20:1",
+                                             "swap": "cc:21:1", "prog6": "pc:3:1", "tab1": "note:40:1", "next": "note:41:1",
+                                             "p:Solo <b>": "pc:9:1"}}, saved
+
+    show(presets=["Band", "Solo <b>"])
+    take()
+    before = value(page, "#fd8")
+    midi("cc", 7, 10)
+    assert value(page, "#fd8") == before and take() == [], "a knob far from the value on screen must not jump"
+    assert "take over" in page.inner_text("#tip")
+    midi("cc", 7, 100)
+    midi("cc", 7, 127)
+    assert value(page, "#fd8") == "0.0 dB", "it takes over after passing the value"
+    assert take()[-1]["ui"]["mix"][0]["s"][8]["db"] == 0, "sent right away, without waiting for a timer"
+    page.evaluate("document.getElementById('soft').click()")
+    midi("cc", 7, 0)
+    assert value(page, "#fd8") == "−∞ dB", "without the switch it jumps"
+    midi("note", 36, 100, 10)
+    assert pressed("#mute8")
+    midi("note", 36, 100, 9)
+    assert pressed("#mute8"), "another channel does nothing"
+    midi("cc", 20, 0)
+    midi("cc", 20, 127)
+    midi("cc", 20, 0)
+    assert pressed("#solo8"), "press and release count once"
+    midi("cc", 21, 0)
+    midi("cc", 21, 127)
+    midi("cc", 21, 127)
+    midi("cc", 21, 127)
+    assert pressed("#swap"), "a button that never sends 0 toggles on every press"
+    midi("pc", 3, 0)
+    assert pressed("#prog6") and not pressed("#prog2")
+    take()
+    midi("note", 41, 100)
+    midi("note", 41, 100)
+    midi("pc", 9, 0)
+    assert [m["name"] for m in take()] == ["Band", "Solo <b>", "Solo <b>"]
+    midi("note", 40, 100)
+    assert page.get_attribute("#tab1", "aria-selected") == "true"
+    take()
+    show(connected=False, released=0)
+    midi("note", 36, 100, 10)
+    assert take() == [], "nothing moves while the interface is missing"
+
     show(connected=False, released=None)
     assert "Driver not found" in page.inner_text("#alert") and page.is_disabled("#preset")
 
