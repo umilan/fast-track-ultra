@@ -320,7 +320,7 @@ dialog form{display:grid;gap:12px}
 dialog h2{font-size:13px}
 dialog input{height:32px;padding:0 8px;font-size:16px;border:var(--border);border-radius:var(--r-ctl);background:var(--well)}
 dialog div{display:flex;justify-content:flex-end;gap:8px}
-.go{background:var(--accent)}.go:hover{background:var(--accent);filter:brightness(1.15)}.go:active{filter:brightness(.9)}
+.go{background:var(--accent);color:var(--on-accent)}.go:hover{background:var(--accent);filter:brightness(1.15)}.go:active{filter:brightness(.9)}
 /* looks like the Mac's own tooltips, but updates live while you drag */
 .tip{position:fixed;transform:translateY(-50%);padding:4px 8px;border:1px solid rgb(var(--fg)/.16);border-radius:6px;background:var(--tip);color:var(--ink);font:400 12px/16px system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.4);white-space:pre;pointer-events:none;z-index:2}
 /* ---------- MIDI mapping: a button over every control that can be mapped ---------- */
@@ -331,6 +331,7 @@ dialog div{display:flex;justify-content:flex-end;gap:8px}
 .spot[aria-pressed=true]{border:2px solid var(--solo);background:rgb(var(--fg)/.16)}
 .chip{padding:0 4px;border-radius:4px;background:var(--accent);color:var(--on-accent);font:600 10px/16px var(--mono);white-space:nowrap}
 .chip:empty{display:none}
+.spot.corner .chip{position:absolute;top:-8px;right:-4px} /* keeps the button readable */
 .mapbar{position:sticky;bottom:8px;z-index:4;padding:8px 8px 8px 16px;border:var(--border);border-radius:var(--r-card);background:var(--menu)}
 .mapbar span{flex:1;font-weight:600}
 [data-flat] .mapbar{bottom:0;border-width:2px 0 0;border-radius:0}
@@ -697,7 +698,7 @@ function drawMap(){
   if(!mapping)return;
   const layer=$('map');
   const place=(b,el,grow)=>{const q=el.getBoundingClientRect();b.hidden=!q.width;Object.assign(b.style,{left:q.left-grow+'px',top:q.top-grow+'px',width:q.width+2*grow+'px',height:q.height+2*grow+'px'})};
-  for(const id of[...Object.keys(C),...buttons])place(mapButton(layer,id,'spot'),$(id),C[id]?2:0);
+  for(const id of[...Object.keys(C),...buttons])place(mapButton(layer,id,C[id]?'spot':'spot corner'),$(id),C[id]?2:0);
   let b=$('pspot');
   if(!b){b=document.createElement('button');b.type='button';b.id='pspot';b.className='spot';b.title='Map presets...';b.setAttribute('aria-label',b.title);b.innerHTML='<span class="chip"></span>';layer.append(b);
     b.onclick=()=>{const q=$('pmap'),r=b.getBoundingClientRect();q.showPopover();q.style.top=r.bottom+8+'px';q.style.left=clamp(r.right-q.offsetWidth,8,innerWidth-q.offsetWidth-8)+'px'}}
